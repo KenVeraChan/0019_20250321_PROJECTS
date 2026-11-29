@@ -6,10 +6,13 @@ import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.geom.Rectangle2D;
-import java.io.File;
-import java.io.FileInputStream;
+
+import java.io.File;               //Manejan las rutas de archivo y la escritura
+import java.io.FileInputStream;    //En disco (recuerda envolver el bloque en un try-catch 
+import java.io.FileOutputStream;   //O añadir throws IOException en la firma de tu método)
 import java.io.FileWriter;
 import java.io.IOException;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,18 +32,21 @@ import org.apache.poi.xslf.usermodel.XSLFNotes;
 import org.apache.poi.xslf.usermodel.XSLFShape;
 import org.apache.poi.xslf.usermodel.XSLFSlide;
 import org.apache.poi.xslf.usermodel.XSLFTextShape;
+import org.apache.poi.xwpf.usermodel.XWPFDocument;   //De aqui para abajo estos tres, crean 
+import org.apache.poi.xwpf.usermodel.XWPFParagraph;  //El archivo .docx, los párrafos y los bloques 
+import org.apache.poi.xwpf.usermodel.XWPFRun;        //De texto con formato (negritas, saltos de línea, etc.)
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;   //Lee el archivo ficheroJSON.json y lo transforma en tu array Diapositiva[]
+
 
 public class BorradorNovela implements ActionListener
 {
     //0) DECLARACION DE TITULOS DE GRUPOS BOTONERAS Y SNIPPER SELECTOR DE DIAPOSITIVA
 	    //0.1) BORRADOR UNA PAGINA y BORRADOR VARIAS PAGINAS
-			private JLabel nombreSector;
+			private JLabel nombreSector,novelaCompletaBorrador;
 		    private JButton aceptar,volver;
-		    
-		    private SpinnerNumberModel pagina;
-		    private JSpinner selectorPagina;
+		    private JSpinner selectorPagina, selectorPagina2;
+
     //1) DECLARACION DEL JPANEL TABLERO
     private JPanel PanelHallNovela;
     
@@ -55,7 +61,7 @@ public class BorradorNovela implements ActionListener
 		private final ObjectMapper mapper = new ObjectMapper();   //Para el uso de JACKSON no JSON
 		//3.2) CONSUMO DE MEMORIA RAM Y DISCO
 		private JLabel maxRAM,mensajeDinamico,usadaRAM,libreRAM,reservadaRAM,mensajeDiapositivas;
-    
+
 	public BorradorNovela(JPanel PanelHallNovela,int selector)
 	{		
 		//4) COLOCACION DE ELEMENTOS DEL SELECTOR BORRADOR-UNA SOLA PAGINA
@@ -64,12 +70,22 @@ public class BorradorNovela implements ActionListener
 			{
 				case 1:
 				{
-					nombreSector = new JLabel("SECTOR BORRADOR UNA PÁGINA");
+					nombreSector = new JLabel("SECTOR UNA PÁGINA");
 					break;
 				}
 				case 2:
 				{
-					nombreSector = new JLabel("SECTOR BORRADOR VARIAS PÁGINAS");
+					nombreSector = new JLabel("SECTOR VARIAS PÁGINAS");
+					break;
+				}
+				case 3:
+				{
+					nombreSector = new JLabel("SECTOR INTERVALO PAGINAS");
+					break;
+				}
+				case 4:
+				{
+					nombreSector = new JLabel("SECTOR BORRADOR NOVELA COMPLETA");
 					break;
 				}
 				default:
@@ -89,10 +105,43 @@ public class BorradorNovela implements ActionListener
 		    	        5000,  // máximo
 		    	        1     // incremento
 		    	);
+		    	SpinnerNumberModel modelo2 = new SpinnerNumberModel(
+		    			2,    // valor inicial
+		    			1,    // mínimo
+		    	        5000,  // máximo
+		    	        1     // incremento
+		    	);
+
+		    	//SELECTOR DE PAGINAS:
+		    	//CASO 1: EL MISMO VALOR PARA EL INICIAL Y FINAL
+		    	//CASO 2: EL VALOR SOLO PARA EL FINAL, PUES EL INICIAL VALE 1
+		    	//CASO 3: EL VALOR PARA EL INICIAL PERO SE DEBE INVOCAR OTRO JSPINNER PARA EL VALOR FINAL
+		    	//CASO 4: NO SERA NECESARIO UN JSPINNER PUES ES NOVELA COMPLETA
+		    	
+		    	//JSPINNER 1
 		    	selectorPagina = new JSpinner(modelo);
 		    	selectorPagina.setBounds(470, 100, 100, 20);
 		    	PanelHallNovela.add(selectorPagina);
 	    	
+		    	//JSPINNER 2
+		    	selectorPagina2 = new JSpinner(modelo2);
+		    	selectorPagina2.setBounds(470, 100, 100, 20);
+		    	PanelHallNovela.add(selectorPagina2);
+	    		
+		    	// 2. Escuchamos los cambios en el primer spinner
+		    	selectorPagina.addChangeListener(e -> {
+		    	    int valor1 = (int) selectorPagina.getValue();
+		    	    int nuevoMinimo = valor1 + 1;
+
+		    	    // Actualizamos el límite mínimo del segundo spinner
+		    	    modelo2.setMinimum(nuevoMinimo);
+
+		    	    // Si el valor actual del segundo spinner quedó por debajo del nuevo mínimo, lo ajustamos
+		    	    if ((int) selectorPagina2.getValue() < nuevoMinimo) {
+		    	    	selectorPagina2.setValue(nuevoMinimo);
+		    	    }
+		    	});
+		    	
 		    	aceptar= new JButton("ACEPTAR");
 		    	aceptar.setBounds(410, 150, 100, 20);
 		    	PanelHallNovela.add(aceptar);
@@ -103,6 +152,12 @@ public class BorradorNovela implements ActionListener
 		    	PanelHallNovela.add(volver);
 		    	volver.addActionListener(this);
 	    	
+		    	novelaCompletaBorrador= new JLabel("CONFIRMAR NOVELA COMPLETA");
+		    	novelaCompletaBorrador.setFont(new Font("Segoe UI", Font.BOLD, 15));
+		    	novelaCompletaBorrador.setForeground(new Color(102, 0, 102));
+		    	novelaCompletaBorrador.setBounds(405, 100, 300, 20);
+				PanelHallNovela.add(novelaCompletaBorrador);
+		    	
 	    	//4.3) REFRESCA EL JPANEL PARA QUE APAREZCAN LOS COMPONENTES AÑADIDOS, COMO SI SE ACTUALIZARA
 		    	PanelHallNovela.revalidate();
 		    	PanelHallNovela.repaint();
@@ -110,7 +165,7 @@ public class BorradorNovela implements ActionListener
 		    //4.4) SE GUARDA EL JPANEL PARA EL POSTERIOR USO
 		    	this.setPanelHallNovela(PanelHallNovela);		    	
 	}
-	
+
 	@Override
 	public void actionPerformed(ActionEvent e) {
 		// TODO Auto-generated method stub
@@ -138,6 +193,14 @@ public class BorradorNovela implements ActionListener
 				{
 				    //ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN
 				       //ATENCION, COMO ES UN INTERVALO DE PAGINAS SE TENDRAN UN VALOR INICIAL Y FINAL
+					this.informacionExtraida((Integer) selectorPagina.getValue(),(Integer) selectorPagina2.getValue());
+					break;
+				}
+				case 4:
+				{
+					//ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN
+				       //ATENCION, COMO ES UN INTERVALO DE PAGINAS SE TENDRAN UN VALOR INICIAL Y FINAL
+					this.informacionExtraida(0,0);   //SI ES NULO AMBOS VALORES HACE QUE GENERE TODA LA NOVELA COMPLETA
 					break;
 				}
 				default:
@@ -151,9 +214,10 @@ public class BorradorNovela implements ActionListener
 		{
 			switch(this.getSemaforoBorrador())
 			{
-				case 1:{this.desactivarInterfazUnaPaginaBorrador(1);break;}
-				case 2:{this.desactivarInterfazUnaPaginaBorrador(2);break;}
-				case 3:{this.desactivarInterfazUnaPaginaBorrador(3);break;}
+				case 1:{this.desactivarInterfazBorradorNovela(1);break;}
+				case 2:{this.desactivarInterfazBorradorNovela(2);break;}
+				case 3:{this.desactivarInterfazBorradorNovela(3);break;}
+				case 4:{this.desactivarInterfazBorradorNovela(4);break;}
 			}
 			for(Component c : PanelHallNovela.getComponents())
 			{
@@ -199,21 +263,23 @@ public class BorradorNovela implements ActionListener
     	this.diapositivaFinal=diapositivaFinal;
     }
 	
-	public void desactivarInterfazUnaPaginaBorrador(int selector)
+	public void desactivarInterfazBorradorNovela(int selector)
 	{
 		switch(selector)
 		{
-			case 1,2:
+			case 1,2,3,4:
 			{
 			    //1) DESACTIVACION DE BOTONES DEL SUBMENU BORRADOR UNA PAGINA
 			    this.nombreSector.setVisible(false);
 			    
 			    //2) DECLARACION DE SNIPPER SELECTOR DE DIAPOSITIVA
 			    this.selectorPagina.setVisible(false);
-			       
+			    this.selectorPagina2.setVisible(false);
+   
 			    //3) DECLARACION DE BOTONES IMPLICADOS
 			    this.aceptar.setVisible(false);
 			    this.volver.setVisible(false);
+			    this.novelaCompletaBorrador.setVisible(false);
 			    
 			    //4) DECLARACION DE JLABELS QUE SE DESACTIVARAON
 				for(Component componente : this.getPanelHallNovela().getComponents())
@@ -229,56 +295,53 @@ public class BorradorNovela implements ActionListener
 				}
 			break;
 			}
-			case 3:
-			{
-				
-				break;
-			}
-			case 4:
-			{
-				//Esta opcion solo para el principio del todo al ejecutar de poner todos los 
-				//botones de todas las secciones en invisibilidad: setVisible();
-				//DESACTIVACION DEL SUBMENU BORRADOR UNA PAGINA
-					//1) DESACTIVACION DE BOTONES
-				    this.nombreSector.setVisible(false);
-				    
-				    //2) DECLARACION DE SNIPPER SELECTOR DE DIAPOSITIVA
-				    this.selectorPagina.setVisible(false);
-				       
-				    //3) DECLARACION DE BOTONES IMPLICADOS
-				    this.aceptar.setVisible(false);
-				    this.volver.setVisible(false);
-				  
-				break;
-			}
 			default:
 			{
 				break;
 			}
 		}
 	}
-	public void activarInterfazUnaPaginaBorrador(int selector)
+	public void activarInterfazBorradorNovela(int selector)
 	{
+		//0) ELEMENTOS QUE SE INVOCAN EN COMUN
+			//BORRADOR DE UNA SOLA PAGINA
+			//BORRADOR DE VARIAS PAGINAS
+			//BORRADOR DE INTERVALO DE PAGINAS
+			//BORRADOR DE NOVELA COMPLETA
+	    //DECLARACION DE TITULOS DE GRUPOS BOTONERAS
+	    this.nombreSector.setVisible(true);
+	       
+	    //DECLARACION DE BOTONES IMPLICADOS
+	    this.aceptar.setVisible(true);
+	    this.volver.setVisible(true);
+	    
 		switch(selector)
 		{
 			case 1,2:
 			{
 				//BORRADOR DE UNA SOLA PAGINA y BORRADOR DE VARIAS PAGINAS
-			    //1) DECLARACION DE TITULOS DE GRUPOS BOTONERAS
-			    this.nombreSector.setVisible(true);
-			    
-			    //2) DECLARACION DE SNIPPER SELECTOR DE DIAPOSITIVA
+			    //DECLARACION DE SNIPPER SELECTOR DE DIAPOSITIVA
 			    this.selectorPagina.setVisible(true);
-			       
-			    //3) DECLARACION DE BOTONES IMPLICADOS
-			    this.aceptar.setVisible(true);
-			    this.volver.setVisible(true);
 				break;
 			}
 			case 3:
 			{
 				//BORRADOR DE INTERVALO DE PAGINAS
-				
+				//BORRADOR DE VARIAS PAGINAS: ADICIONALMENTE POSICIONA LOS SELECTORES
+			    
+		    	//MODIFICAMOS LA COLOCACION DE ESTOS DOS SPINNERS PARRA QUE QUEDE ORGANIZADO
+		    	this.selectorPagina.setBounds(405, 100, 100, 20);
+		    	this.selectorPagina2.setBounds(535, 100, 100, 20);
+		    	
+		    	//SE HACEN VISIBLES LOS DOS SPINNERS PRIMERO Y SEGUNDO INVOCADOS
+			    this.selectorPagina.setVisible(true);
+			    this.selectorPagina2.setVisible(true);
+				break;
+			}
+			case 4:
+			{
+				//BORRADOR DE NOVELA COMPLETA
+				this.novelaCompletaBorrador.setVisible(true);
 				break;
 			}
 			default:
@@ -290,11 +353,14 @@ public class BorradorNovela implements ActionListener
 	    //4) ACTUALIZA EL SELECTOR QUE SE HA ELEGIDO
 	    this.setSemaforoBorrador(selector);
 	}
+	
+	//BLOQUE A: FICHERO JSON
+	
 	public void informacionExtraida(int numInicial,int numFinal) 
 	{
 		//0) ALMACENAJE DE LAS VARIABLES DE LA DIAPOSITIVA INICIAL Y FINAL
 		setDiapositivaInicial(numInicial);
-		setDiapositivaFinal(numFinal);
+		setDiapositivaFinal(numFinal);		
 		
 		//1) COMPROBAMOS LA MEMORIA RAM INICIALMENTE DISPONIBLE
 		mostrarRAM("MAXIMA RAM JVM",0);
@@ -320,6 +386,17 @@ public class BorradorNovela implements ActionListener
 	    try (FileInputStream fis = new FileInputStream(fichero);
 	         XMLSlideShow ppt = new XMLSlideShow(fis)) 
 	    	{
+		    	//EN EL CASO DE QUE SE HAYA SOLICITADO LA EXTRACCION DE LA NOVELA COMPLETA
+				if((Integer)numInicial==0 && (Integer)numFinal==0)
+				{
+					//ACTUALIZA LOS VALORES PARA LOS CUALES COMPRENDEN LA DIAPOSITIVA INICIAL Y FINAL
+					numInicial=1;   //Diapositiva INICIAL del POWER POINT
+					numFinal=ppt.getSlides().size();  //Diapositiva FINAL del POWER POINT
+					
+					//Y GUARDA EN LOS METODOS LOS VALORES DEFINIDOS Y ACTUALIZADOS
+					setDiapositivaInicial(numInicial);
+					setDiapositivaFinal(numFinal);	
+				}
 	        diapositivas = new ArrayList<>();
 	        int numSlide = 1;  //SE PONE COMO DIAPOSITIVA INICIAL AQUELLA ELEGIDA POR EL USUARIO
 	        for(XSLFSlide slide : ppt.getSlides()) 
@@ -625,6 +702,33 @@ public class BorradorNovela implements ActionListener
 	    	PanelHallNovela.repaint();
 		}
 	}
+	
+	//BLOQUE B: FICHERO WORD
+	public void crearFicheroWord(File fichero) throws IOException
+	{
+		//1) RECEPCION DEL FICHERO JSON PARA PREPARARLO
+        File jsonSalida = new File(fichero.getParent() + File.separator + "ficheroJSON.json");  //SE CREA EL FICHERO JSON		
+     // 1. Leer el JSON con Jackson (en una sola línea)
+        ObjectMapper mapper = new ObjectMapper();
+        Diapositiva[] diapositivas = mapper.readValue(jsonSalida, Diapositiva[].class);
+
+        
+        
+        
+        
+        
+        
+	}
+	
+	
+}
+class Diapositiva 
+{
+    public int numeroDiapositiva;
+    public String textoTitulo;
+    public String textoCuerpo;
+    public String textoPie;
+    public String textoFigura;
 }
 
 class InformacionDiapositivas

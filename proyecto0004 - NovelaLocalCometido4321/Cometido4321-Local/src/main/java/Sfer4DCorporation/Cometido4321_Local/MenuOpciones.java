@@ -9,6 +9,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.Serializable;
 import java.nio.file.Path;
 
 import javax.imageio.ImageIO;
@@ -21,16 +22,17 @@ import javax.swing.JPanel;
 
 import Sfer4DCorporation_BorradorNovela.BorradorNovela;
 
-class MenuOpciones {
+class MenuOpciones 
+{
 	CuadroOpciones base= new CuadroOpciones();
-	
 }
 
-class CuadroOpciones extends JFrame
-{	
+class CuadroOpciones extends JFrame implements Serializable 
+{
+    private static final long serialVersionUID = 1L;	
 	public CuadroOpciones()
 	{
-		setBounds(300,100,700,520);
+		setBounds(280,80,720,550);
 		setTitle("BIENVENIDO AL EDITOR NOVELA");
 		setIconImage(new ImageIcon("ficherosUtilizados/icono.png").getImage());
 		setResizable(false);
@@ -41,8 +43,9 @@ class CuadroOpciones extends JFrame
 	}
 }
 
-class PanelHallNovela extends JPanel implements ActionListener
+class PanelHallNovela extends JPanel implements ActionListener, Serializable 
 {
+    private static final long serialVersionUID = 1L;
 	//1) DECLARACION DE ELEMENTOS USADOS EN LA INTERFAZ
 	private BufferedImage imagen;
     private float alfaImagen = 1.0f; // opaco por defecto
@@ -51,7 +54,7 @@ class PanelHallNovela extends JPanel implements ActionListener
     private JLabel escritoBorrador,escritoNovela,escritoCronologia;
     
     //2) DECLARACION DE BOTONES
-    private JButton borradorUnaPagina, borradorVariasPaginas, borradorIntervaloPaginas;   //caso borrador novela
+    private JButton borradorUnaPagina, borradorVariasPaginas, borradorIntervaloPaginas, borradorPaginasCompletas;   //caso borrador novela
     private JButton novelaUnaPagina, novelaVariasPaginas, novelaIntervaloPaginas;  //caso novela terminada
     private JButton cronologia;     //Para el caso de sacar una cronologia
     
@@ -95,12 +98,12 @@ class PanelHallNovela extends JPanel implements ActionListener
 			escritoNovela = new JLabel("MENU DE OPCIONES - EDICION NOVELA");
 			escritoNovela.setFont(new Font("Segoe UI", Font.BOLD, 15));
 			escritoNovela.setForeground(new Color(102, 0, 51));
-			escritoNovela.setBounds(30, 200, 450, 30);
+			escritoNovela.setBounds(30, 235, 450, 30);
 			
 			escritoCronologia = new JLabel("MENU DE OPCIONES - CRONOLOGÍA NOVELA");
 			escritoCronologia.setFont(new Font("Segoe UI", Font.BOLD, 15));
 			escritoCronologia.setForeground(new Color(102, 0, 51));
-			escritoCronologia.setBounds(30, 370, 450, 30);
+			escritoCronologia.setBounds(30, 400, 450, 30);
 		
 			add(escritoBorrador);
 			add(escritoNovela);
@@ -108,26 +111,30 @@ class PanelHallNovela extends JPanel implements ActionListener
 			
 		//4) COLOCACION DE BOTONES DECLARADOS
 			borradorUnaPagina= new JButton("Borrador - Selección de una página");
-		    borradorVariasPaginas=new JButton("Borrador - Seleccion de varias páginas");   //caso borrador novela
-		    borradorIntervaloPaginas=new JButton("Borrador - Selección intervalo de páginas");
-		    novelaUnaPagina= new JButton("Novela - Seleccion de una página");
-		    novelaVariasPaginas= new JButton("Novela - Seleccion de varias páginas");
-		    novelaIntervaloPaginas=new JButton("Novela - Selección de intervalo de páginas");  //caso novela terminada
-		    cronologia= new JButton("Sacar cronología de la Novela");     //Para el caso de sacar una cronologia
+		    borradorVariasPaginas=new JButton("Borrador - Seleccion de varias páginas");        //caso borrador novela
+		    borradorIntervaloPaginas=new JButton("Borrador - Selección intervalo de páginas");  //Caso de intervalo de paginas
+		    borradorPaginasCompletas=new JButton("Borrador - Seleccion de novela completa");    //Caso de todas las paginas del fichero
 		    
-		    borradorUnaPagina.setBounds(30, 80, 300, 20);
-		    borradorVariasPaginas.setBounds(30, 120, 300, 20);
-		    borradorIntervaloPaginas.setBounds(30, 160, 300, 20);
+		    novelaUnaPagina= new JButton("Novela - Seleccion de una página");   //Novela completa en PDF
+		    novelaVariasPaginas= new JButton("Novela - Seleccion de varias páginas");    //Novela seleccion de paginas en PDF
+		    novelaIntervaloPaginas=new JButton("Novela - Selección de intervalo de páginas");  //caso novela terminada intervalo paginas en PDF
+		    cronologia= new JButton("Sacar cronología de la Novela");     //Para el caso de sacar una cronologia en PDF de la novela
 		    
-		    novelaUnaPagina.setBounds(30, 250, 300, 20);
-		    novelaVariasPaginas.setBounds(30, 290, 300, 20);
-		    novelaIntervaloPaginas.setBounds(30, 330, 300, 20);
+		    borradorUnaPagina.setBounds(30, 75, 300, 25);
+		    borradorVariasPaginas.setBounds(30, 115, 300, 25);
+		    borradorIntervaloPaginas.setBounds(30, 155, 300, 25);
+		    borradorPaginasCompletas.setBounds(30,195,300,25);
 		    
-		    cronologia.setBounds(30, 420, 300, 20);
+		    novelaUnaPagina.setBounds(30, 280, 300, 25);
+		    novelaVariasPaginas.setBounds(30, 320, 300, 25);
+		    novelaIntervaloPaginas.setBounds(30, 360, 300, 25);
+		    
+		    cronologia.setBounds(30, 445, 300, 25);
 		    	    
 		    add(borradorUnaPagina);
 		    add(borradorVariasPaginas);
 		    add(borradorIntervaloPaginas);
+		    add(borradorPaginasCompletas);
 		    add(novelaUnaPagina);
 		    add(novelaVariasPaginas);
 		    add(novelaIntervaloPaginas);
@@ -137,6 +144,7 @@ class PanelHallNovela extends JPanel implements ActionListener
 		    borradorUnaPagina.addActionListener(this);
 		    borradorVariasPaginas.addActionListener(this);
 		    borradorIntervaloPaginas.addActionListener(this);
+		    borradorPaginasCompletas.addActionListener(this);
 		    
 		    novelaUnaPagina.addActionListener(this);
 		    novelaVariasPaginas.addActionListener(this);
@@ -149,6 +157,7 @@ class PanelHallNovela extends JPanel implements ActionListener
 	    borradorUnaPagina.setEnabled(activador);
 	    borradorVariasPaginas.setEnabled(activador);
 	    borradorIntervaloPaginas.setEnabled(activador);
+	    borradorPaginasCompletas.setEnabled(activador);
 	    
 	    novelaUnaPagina.setEnabled(activador);
 	    novelaVariasPaginas.setEnabled(activador);
@@ -177,28 +186,40 @@ class PanelHallNovela extends JPanel implements ActionListener
 		    //1.1.) BORRADOR SOLO UNA PAGINA
 			this.habilitadorMenu(false);  //DESHABILITA EL MENU PRINCIPAL HASTA TERMINAR EL PROCESO
 			paginaBorrador= new BorradorNovela(this,1);
-			paginaBorrador.desactivarInterfazUnaPaginaBorrador(4);
-	        this.paginaBorrador.activarInterfazUnaPaginaBorrador(1);  //Con numero 1 para identificar BORRADOR y UNA PAGINA
+			paginaBorrador.desactivarInterfazBorradorNovela(4);
+	        this.paginaBorrador.activarInterfazBorradorNovela(1);  //Con numero 1 para identificar BORRADOR y UNA PAGINA
 		}
 		if(e.getSource()==borradorVariasPaginas)
 		{
 		//2) Accionamiento de BORRADOR sacar VARIAS PAGINAS
 		//PINTAJE DE LOS MENUS SECUNDARIOS
-		    //1.2.) BORRADOR SOLO UNA PAGINA
+		    //2.1.) BORRADOR SOLO UNA PAGINA
 			this.habilitadorMenu(false);  //DESHABILITA EL MENU PRINCIPAL HASTA TERMINAR EL PROCESO
 			paginaBorrador= new BorradorNovela(this,2);
-			paginaBorrador.desactivarInterfazUnaPaginaBorrador(4);
-	        this.paginaBorrador.activarInterfazUnaPaginaBorrador(2);  //Con numero 1 para identificar BORRADOR y VARIAS PAGINA
+			paginaBorrador.desactivarInterfazBorradorNovela(4);
+	        this.paginaBorrador.activarInterfazBorradorNovela(2);  //Con numero 2 para identificar BORRADOR y VARIAS PAGINA
 		}
 		// 3) Accionamiento de BORRADOR sacar INTERVALO DE PAGINAS
 		if(e.getSource()==borradorIntervaloPaginas)
 		{
-			//CREAR DOCUMENTO DE WORD
-	        JOptionPane.showMessageDialog(null,"SE ACCIONÓ BORRADOR VARIAS PAGINAS",
-	                "NOVELA COMETIDO 4321",
-	                JOptionPane.INFORMATION_MESSAGE);
+			//3) Accionamiento de BORRADOR sacar INTERVALO DE PAGINAS
+			//PINTAJE DE LOS MENUS SECUNDARIOS
+			    //3.1.) BORRADOR INTERVALO DE PAGINAS
+				this.habilitadorMenu(false);  //DESHABILITA EL MENU PRINCIPAL HASTA TERMINAR EL PROCESO
+				paginaBorrador= new BorradorNovela(this,3);
+				paginaBorrador.desactivarInterfazBorradorNovela(4);
+		        this.paginaBorrador.activarInterfazBorradorNovela(3);  //Con numero 3 para identificar BORRADOR e INTERVALO DE PAGINA
+			}
+		// 4) Accionamiento de BORRADOR sacar NOVELA COMPLETA
+		if(e.getSource()==borradorPaginasCompletas)
+		{
+			//4) Accionamiento de BORRAR sacar NOVELA COMPLETA
+			this.habilitadorMenu(false);  //DESHABILITA EL MENU PRINCIPAL HASTA TERMINAR EL PROCESO
+			paginaBorrador= new BorradorNovela(this,4);
+			paginaBorrador.desactivarInterfazBorradorNovela(4);
+	        this.paginaBorrador.activarInterfazBorradorNovela(4);  //Con numero 4 para identificar BORRADOR NOVELA COMPLETA
 		}
-		// 4) Accionamiento de NOVELA sacar UNA SOLA PÁGINA
+		// 5) Accionamiento de NOVELA sacar UNA SOLA PÁGINA
 		if(e.getSource()==novelaUnaPagina)
 		{
 			//CREAR DOCUMENTO DE PDF
@@ -206,7 +227,7 @@ class PanelHallNovela extends JPanel implements ActionListener
 	                "NOVELA COMETIDO 4321",
 	                JOptionPane.INFORMATION_MESSAGE);
 		}
-		// 5) Accionamiento de NOVELA sacar VARIAS PAGINAS
+		// 6) Accionamiento de NOVELA sacar VARIAS PAGINAS
 		if(e.getSource()==novelaVariasPaginas)
 		{
 			//CREAR DOCUMENTO DE PDF
@@ -214,7 +235,7 @@ class PanelHallNovela extends JPanel implements ActionListener
 	                "NOVELA COMETIDO 4321",
 	                JOptionPane.INFORMATION_MESSAGE);
 		}
-		// 6) Accionamiento de INTERVALO DE VARIAS PAGINAS
+		// 7) Accionamiento de INTERVALO DE VARIAS PAGINAS
 		if(e.getSource()==novelaIntervaloPaginas)
 		{
 			//CREAR DOCUMENTO DE PDF
@@ -222,7 +243,7 @@ class PanelHallNovela extends JPanel implements ActionListener
 	                "NOVELA COMETIDO 4321",
 	                JOptionPane.INFORMATION_MESSAGE);
 		}
-		// 7) Accionamiento de CRONOLOGIA DE LA NOVELA
+		// 8) Accionamiento de CRONOLOGIA DE LA NOVELA
 		if(e.getSource()==cronologia)
 		{
 			//CREAR DOCUMENTO DE PDF

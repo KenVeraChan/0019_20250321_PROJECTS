@@ -50,7 +50,7 @@
     <dependency>
         <groupId>org.apache.poi</groupId>
         <artifactId>poi-ooxml</artifactId>
-        <version>5.2.5</version>
+        <version>5.3.0</version>
     </dependency>
 
     <!-- Apache PDFBox para la generación de ficheros PDF -->
@@ -75,9 +75,9 @@
 	
 	<!-- Para el tratamiento de fichero JSON con JACKSON -->
 	<dependency>
-    <groupId>com.fasterxml.jackson.core</groupId>
-    <artifactId>jackson-databind</artifactId>
-    <version>2.19.2</version>
+	    <groupId>com.fasterxml.jackson.core</groupId>
+	    <artifactId>jackson-databind</artifactId>
+	    <version>2.19.2</version>
 	</dependency>
 </dependencies>
 
