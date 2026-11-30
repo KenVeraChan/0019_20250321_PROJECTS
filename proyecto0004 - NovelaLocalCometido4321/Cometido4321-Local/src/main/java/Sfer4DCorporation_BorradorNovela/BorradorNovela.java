@@ -179,13 +179,13 @@ public class BorradorNovela implements ActionListener
 				    {
 					//ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN
 					  //ATENCION, COMO ES UNA SOLA PAGINA, TANTO EL VALOR INICIAL COMO EL FINAL COINCIDEN
-						this.informacionExtraida((Integer) selectorPagina.getValue(), (Integer) selectorPagina.getValue());
+						this.informacionExtraida((Integer) selectorPagina.getValue(), (Integer) selectorPagina.getValue(),1);
 				    }
 				    else
 				    {
 					 //ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN
 					   //ATENCION, COMO SON VARIAS DIAPOSITIVAS, EL VALOR INICIAL ES 1 Y EL FINAL ES EL ELEGIDO
-						this.informacionExtraida(1,(Integer) selectorPagina.getValue());
+						this.informacionExtraida(1,(Integer) selectorPagina.getValue(),2);
 				    }
 					break;
 				}
@@ -193,14 +193,14 @@ public class BorradorNovela implements ActionListener
 				{
 				    //ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN
 				       //ATENCION, COMO ES UN INTERVALO DE PAGINAS SE TENDRAN UN VALOR INICIAL Y FINAL
-					this.informacionExtraida((Integer) selectorPagina.getValue(),(Integer) selectorPagina2.getValue());
+					this.informacionExtraida((Integer) selectorPagina.getValue(),(Integer) selectorPagina2.getValue(),3);
 					break;
 				}
 				case 4:
 				{
 					//ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN
 				       //ATENCION, COMO ES UN INTERVALO DE PAGINAS SE TENDRAN UN VALOR INICIAL Y FINAL
-					this.informacionExtraida(0,0);   //SI ES NULO AMBOS VALORES HACE QUE GENERE TODA LA NOVELA COMPLETA
+					this.informacionExtraida(0,0,4);   //SI ES NULO AMBOS VALORES HACE QUE GENERE TODA LA NOVELA COMPLETA
 					break;
 				}
 				default:
@@ -356,7 +356,7 @@ public class BorradorNovela implements ActionListener
 	
 	//BLOQUE A: FICHERO JSON
 	
-	public void informacionExtraida(int numInicial,int numFinal) 
+	public void informacionExtraida(int numInicial,int numFinal,int selectorOpcion) 
 	{
 		//0) ALMACENAJE DE LAS VARIABLES DE LA DIAPOSITIVA INICIAL Y FINAL
 		setDiapositivaInicial(numInicial);
@@ -507,7 +507,16 @@ public class BorradorNovela implements ActionListener
 		}
 	    
 	    //7) SE MOSTRARA LA MEMORIA UTILIZADA TRAS LA LIMPIEZA QUE DEBERA QUEDAR SIMILAR AL INICIO O IGUAL
-	     mostrarRAM("DESPUES DE LIMPIAR MEMORIA",3);  
+	     mostrarRAM("DESPUES DE LIMPIAR MEMORIA",3);
+	     
+	    //8) SE CARGARA EL JSON PARA COMENZAR A ESCRIBIR EL FICHERO WORD
+	     try {
+			this.crearFicheroWord(fichero,selectorOpcion,this.getDiapositivaInicial(),this.getDiapositivaFinal());
+			} catch (IOException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+				System.out.println("ERROR CARGA FICHERO JSON");
+			}
 	}
 	//METODO PARA ELEGIR LA URL DEL FICHERO POR EL USUARIO
 	public File selectorURL()
@@ -704,31 +713,111 @@ public class BorradorNovela implements ActionListener
 	}
 	
 	//BLOQUE B: FICHERO WORD
-	public void crearFicheroWord(File fichero) throws IOException
+	public void crearFicheroWord(File fichero, int selectorOpcion, int diapositivaInicial, int diapositivaFinal) throws IOException
 	{
-		//1) RECEPCION DEL FICHERO JSON PARA PREPARARLO
-        File jsonSalida = new File(fichero.getParent() + File.separator + "ficheroJSON.json");  //SE CREA EL FICHERO JSON		
-     // 1. Leer el JSON con Jackson (en una sola línea)
-        ObjectMapper mapper = new ObjectMapper();
-        Diapositiva[] diapositivas = mapper.readValue(jsonSalida, Diapositiva[].class);
+	  //1) RECEPCION DEL FICHERO JSON PARA PREPARARLO	
+		File jsonSalida = new File(fichero.getParent() + File.separator + "ficheroJSON.json");  //SE CREA EL FICHERO JSON		
 
+      //2) LEER EL FICHERO JSON CON JACKSON (EN UNA SOLA LINEA)
+        ObjectMapper mapper = new ObjectMapper();
+        DiapositivaIterante[] diapositivas = mapper.readValue(jsonSalida, DiapositivaIterante[].class);
         
+	     for(int i=0; i<4;i++)
+	     {
+	    	System.out.println();
+	    	System.out.println("NUMERO DIAPOSITIVAS: "+diapositivas[i].getNumeroDiapositiva());
+	    	System.out.println("TEXTO TITULO: "+diapositivas[i].getTextoTitulo());
+	    	System.out.println("TEXTO CUERPO: "+diapositivas[i].getTextoCuerpo());
+	    	System.out.println("TEXTO PIE: "+diapositivas[i].getTextoPie());
+	    	System.out.println();
+	     }
         
-        
-        
-        
-        
+      //3) OBTENER EL DIRECTORIO PADRE DONDE ESTÁ EL FICHERO JSON Y DEFINIMOS EL FICHERO WORD
+	     //3.1)CREACION DEL FICHERO DE WORD
+	     	File wordSalida = null;  //SE INICIA LA VARIABLE FICHERO FILE
+	     //3.2) NOMBRAMIENTO DEL FICHERO DE WORD
+		     switch(selectorOpcion)
+		     {
+		     	case 1:
+		     	{
+		     		//ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN
+		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositiva "+diapositivaInicial+".docx");		
+		     		break;
+		     	}
+		     	case 2:
+		     	{
+			    	//ATENCION, COMO SON VARIAS DIAPOSITIVAS, EL VALOR INICIAL ES 1 Y EL FINAL ES EL ELEGIDO
+		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+".docx");		
+		     		break;
+		     	}
+		     	case 3:
+		     	{
+			        //ATENCION, COMO ES UN INTERVALO DE PAGINAS SE TENDRAN UN VALOR INICIAL Y FINAL
+		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+".docx");		
+		     		break;
+		     	}
+		     	case 4:
+		     	{
+		     		//ATENCION, EXTRACCOIN 
+		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+".docx");		
+		     		break;
+		     	}
+		     	default:
+		     	{
+		     		//No hace nada
+		     	}
+		     }
+	     //4) CREAR EL DOCUMENTO DE WORD EN MEMORIA Y ESCRIBIRLO EN DISCO
+	     try (XWPFDocument documento = new XWPFDocument();
+	          FileOutputStream out = new FileOutputStream(wordSalida)) {
+	         documento.write(out);
+	     }
+	     System.out.println("Fichero Word creado en: " + wordSalida.getAbsolutePath());
+	     //return wordSalida;   
 	}
-	
-	
 }
-class Diapositiva 
+class DiapositivaIterante
 {
     public int numeroDiapositiva;
     public String textoTitulo;
     public String textoCuerpo;
     public String textoPie;
     public String textoFigura;
+    
+    public DiapositivaIterante()
+    {
+    	
+    }
+	public int getNumeroDiapositiva() {
+		return numeroDiapositiva;
+	}
+	public void setNumeroDiapositiva(int numeroDiapositiva) {
+		this.numeroDiapositiva = numeroDiapositiva;
+	}
+	public String getTextoTitulo() {
+		return textoTitulo;
+	}
+	public void setTextoTitulo(String textoTitulo) {
+		this.textoTitulo = textoTitulo;
+	}
+	public String getTextoCuerpo() {
+		return textoCuerpo;
+	}
+	public void setTextoCuerpo(String textoCuerpo) {
+		this.textoCuerpo = textoCuerpo;
+	}
+	public String getTextoPie() {
+		return textoPie;
+	}
+	public void setTextoPie(String textoPie) {
+		this.textoPie = textoPie;
+	}
+	public String getTextoFigura() {
+		return textoFigura;
+	}
+	public void setTextoFigura(String textoFigura) {
+		this.textoFigura = textoFigura;
+	}
 }
 
 class InformacionDiapositivas
