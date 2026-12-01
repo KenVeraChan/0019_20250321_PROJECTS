@@ -12,9 +12,17 @@ import java.io.FileInputStream;    //En disco (recuerda envolver el bloque en un
 import java.io.FileOutputStream;   //O añadir throws IOException en la firma de tu método)
 import java.io.FileWriter;
 import java.io.IOException;
-
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipException;
+import java.util.zip.ZipFile;
 
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
@@ -50,10 +58,11 @@ public class BorradorNovela implements ActionListener
     //1) DECLARACION DEL JPANEL TABLERO
     private JPanel PanelHallNovela;
     
-    //2) DECLARACION DE VARIABLE SELECTOR DE OPERACIÓN DEL BORRADOR
+    //2) DECLARACION DE VARIABLE SELECTOR DE OPERACIÓN DEL BORRADOR Y DIAPOSITIVAS
     private int semaforoBorrador;
     private boolean mensajeFueraRango=false;
     private int diapositivaInicial, diapositivaFinal;
+    private Map<String,Integer> secciones = new LinkedHashMap<>();   //Para el guardado del nombre de la seccion y el numero de diapositivas
     
     //3) FICHERO JSON Y CONSUMO DE MEMORIA RAM Y DISCO
 	    //3.1) FICHERO JSON
@@ -358,9 +367,10 @@ public class BorradorNovela implements ActionListener
 	
 	public void informacionExtraida(int numInicial,int numFinal,int selectorOpcion) 
 	{
-		//0) ALMACENAJE DE LAS VARIABLES DE LA DIAPOSITIVA INICIAL Y FINAL
+		//0) ALMACENAJE DE LAS VARIABLES DE LA DIAPOSITIVA INICIAL, FINAL Y FICHERO CREADO
 		setDiapositivaInicial(numInicial);
 		setDiapositivaFinal(numFinal);		
+		File jsonSalida=null;
 		
 		//1) COMPROBAMOS LA MEMORIA RAM INICIALMENTE DISPONIBLE
 		mostrarRAM("MAXIMA RAM JVM",0);
@@ -482,12 +492,20 @@ public class BorradorNovela implements ActionListener
 			                JOptionPane.WARNING_MESSAGE);
 			        mensajeFueraRango=false;  //Se devuelve al valor original por si se ejecuta un segundo ciclo
 		        }
-		        else {
-		    	    //5) SE CREA EL MAPA DE DATOS CONVERTIDOS A JSON PARA GUARDARLOS EN EL FICHERO CREADO JSON 
-			        ObjectMapper mapper =  new ObjectMapper();    //SE CREA EL MAPA
-			        File jsonSalida = new File(fichero.getParent() + File.separator + "ficheroJSON.json");  //SE CREA EL FICHERO JSON
-			        mapper.writerWithDefaultPrettyPrinter().writeValue(jsonSalida,diapositivas);  //SE ESCRIBE EN EL FICHERO JSON
-			        JOptionPane.showMessageDialog(null,"JSON generado correctamente.");  //SE LANZA MENSAJE DE TODO OKEY
+		        else
+		        {
+		            ObjectMapper mapper = new ObjectMapper();
+		            jsonSalida = new File(fichero.getParent()+File.separator+"ficheroJSON.json");
+
+		            // OBTENER SECCIONES
+		            this.secciones = this.getSeccionesPowerPoint(jsonSalida,fichero);
+
+		            // CREAR OBJETO COMPLETO
+		            DocumentoJSON documento = new DocumentoJSON(this.secciones,diapositivas);
+
+		            // GUARDAR JSON
+		            mapper.writerWithDefaultPrettyPrinter().writeValue(jsonSalida,documento);
+		            JOptionPane.showMessageDialog(null,"JSON generado correctamente.");
 		        }
 	       } catch (Exception e) {
 	         e.printStackTrace();
@@ -508,8 +526,11 @@ public class BorradorNovela implements ActionListener
 	    
 	    //7) SE MOSTRARA LA MEMORIA UTILIZADA TRAS LA LIMPIEZA QUE DEBERA QUEDAR SIMILAR AL INICIO O IGUAL
 	     mostrarRAM("DESPUES DE LIMPIAR MEMORIA",3);
-	     
-	    //8) SE CARGARA EL JSON PARA COMENZAR A ESCRIBIR EL FICHERO WORD
+	    
+	    //8) CREACION DEL MAPA PARA LA CONSIDERACION DE LA SECCION Y EL NUMERO DE DIAPOSITIVAS DE CADA SECCION
+	     this.secciones=getSeccionesPowerPoint(jsonSalida,fichero);   //Mapa de datos de la seccion guardados. Se meterian al JSON
+
+	    //9) SE CARGARA EL JSON PARA COMENZAR A ESCRIBIR EL FICHERO WORD
 	     try {
 			this.crearFicheroWord(fichero,selectorOpcion,this.getDiapositivaInicial(),this.getDiapositivaFinal());
 			} catch (IOException e) {
@@ -535,7 +556,6 @@ public class BorradorNovela implements ActionListener
 	}
 	
 	//METODO PARA CREAR, EDITAR, ACTUALIZAR Y GUARDAR LA INFORMACION EN UN FICHERO JSON
-
 	public void crearJSON(File fichero) throws IOException
 	{
 		// CREACION FICHERO JSON
@@ -720,22 +740,16 @@ public class BorradorNovela implements ActionListener
 
       //2) LEER EL FICHERO JSON CON JACKSON (EN UNA SOLA LINEA)
         ObjectMapper mapper = new ObjectMapper();
-        DiapositivaIterante[] diapositivas = mapper.readValue(jsonSalida, DiapositivaIterante[].class);
+        DocumentoJSON documento = mapper.readValue(jsonSalida,DocumentoJSON.class);
         
-	     for(int i=0; i<4;i++)
-	     {
-	    	System.out.println();
-	    	System.out.println("NUMERO DIAPOSITIVAS: "+diapositivas[i].getNumeroDiapositiva());
-	    	System.out.println("TEXTO TITULO: "+diapositivas[i].getTextoTitulo());
-	    	System.out.println("TEXTO CUERPO: "+diapositivas[i].getTextoCuerpo());
-	    	System.out.println("TEXTO PIE: "+diapositivas[i].getTextoPie());
-	    	System.out.println();
-	     }
+      //3) SE GUARDAN LOS DATOS DE DIAPOSITIVAS Y DE LAS SECCIONES
+        List<InformacionDiapositivas> diapositivas = documento.getDiapositivas();
+        Map<String,Integer> secciones = documento.getSecciones();
         
-      //3) OBTENER EL DIRECTORIO PADRE DONDE ESTÁ EL FICHERO JSON Y DEFINIMOS EL FICHERO WORD
-	     //3.1)CREACION DEL FICHERO DE WORD
+      //4) OBTENER EL DIRECTORIO PADRE DONDE ESTÁ EL FICHERO JSON Y DEFINIMOS EL FICHERO WORD
+	     //4.1)CREACION DEL FICHERO DE WORD
 	     	File wordSalida = null;  //SE INICIA LA VARIABLE FICHERO FILE
-	     //3.2) NOMBRAMIENTO DEL FICHERO DE WORD
+	     //4.2) NOMBRAMIENTO DEL FICHERO DE WORD
 		     switch(selectorOpcion)
 		     {
 		     	case 1:
@@ -767,13 +781,72 @@ public class BorradorNovela implements ActionListener
 		     		//No hace nada
 		     	}
 		     }
-	     //4) CREAR EL DOCUMENTO DE WORD EN MEMORIA Y ESCRIBIRLO EN DISCO
-	     try (XWPFDocument documento = new XWPFDocument();
+	     //5) CREAR EL DOCUMENTO DE WORD EN MEMORIA Y ESCRIBIRLO EN DISCO
+	     try (XWPFDocument documentoWORD = new XWPFDocument();
 	          FileOutputStream out = new FileOutputStream(wordSalida)) {
-	         documento.write(out);
+	    	 documentoWORD.write(out);
 	     }
 	     System.out.println("Fichero Word creado en: " + wordSalida.getAbsolutePath());
-	     //return wordSalida;   
+	}
+	public Map<String,Integer> getSeccionesPowerPoint(File jsonSalida,File fichero)
+	{
+		//0) CCREA NUA VARIABLE QUE LUEGO SE ENVIARÁ TRAS FINALIZAR EL METODO
+	     Map<String,Integer> seccionesDoc = new LinkedHashMap<>();
+	
+		//1) CARGA DEL FICHERO DE POWER POINT
+			ZipFile zip=null;
+			try {
+				zip = new ZipFile(fichero);
+			} catch (ZipException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+				System.out.println("Fallo en APERTURA del ZIP correspondiente al POWER POINT");
+			} catch (IOException e) {
+				// TODO Auto-generated catch block
+				System.out.println("Fallo CARGA y TRATAMIENTO del fichero POWER POINT");
+				e.printStackTrace();
+			}
+		//2) EXTRACCION DEL FICHERO XML ADJUNTO
+			ZipEntry entrada = zip.getEntry("ppt/presentation.xml");  //CARGA EL POWER POINT PARA SACAR EL FICHERO XML
+			  if(entrada == null)    //SI LA CARGA FALLA
+			   {
+				 JOptionPane.showMessageDialog(null,"No se encontró presentation.xml en el PowerPoint.");
+				 return seccionesDoc;
+			   }
+			InputStream is = null;
+			try {
+				is = zip.getInputStream(entrada);
+			} catch (IOException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+
+			String xmlCompleto = null;
+			try {
+				xmlCompleto = new String(is.readAllBytes(),StandardCharsets.UTF_8);
+			} catch (IOException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+		
+		//3) DETECCION DE ELEMENTOS FUNDAMENTALES EN EL FICHERO XML CARGADO
+			Pattern patronSeccion = Pattern.compile("<p14:section\\s+name=\"([^\"]+)\".*?<p14:sldIdLst>(.*?)</p14:sldIdLst>",Pattern.DOTALL);
+			Matcher matcherSeccion = patronSeccion.matcher(xmlCompleto);
+			while(matcherSeccion.find())
+			{
+			    String nombreSeccion = matcherSeccion.group(1);
+			    String contenidoSeccion = matcherSeccion.group(2);
+			    Pattern patronDiapositiva = Pattern.compile("<p14:sldId\\s+id=\"");
+
+			    Matcher matcherDiapositiva = patronDiapositiva.matcher(contenidoSeccion);
+			    int total = 0;
+			    while(matcherDiapositiva.find())
+			    {
+			        total++;
+			    }
+			    seccionesDoc.put(nombreSeccion,total);   //Rellena el MAP con el nombre de las secciones y el numero de las diapositivas
+			}
+		return seccionesDoc;
 	}
 }
 class DiapositivaIterante
@@ -828,6 +901,10 @@ class InformacionDiapositivas
 	private String textoPie;         //ZONA INFERIOR COMENTARIOS
 	private String textoFigura;		 //ZONA TEXTO UBICADO EN POSICIÓN SUPERIOR DERECHA
 	
+	public InformacionDiapositivas()
+	{
+
+	}
 	public InformacionDiapositivas(int numeroDiapositiva,String textoTitulo, String textoCuerpo, String textoPie, String textoFigura)
 	{
 		this.numeroDiapositiva=numeroDiapositiva;
@@ -875,4 +952,40 @@ class InformacionDiapositivas
 	public void setTextoFigura(String textoFigura) {
 		this.textoFigura = textoFigura;
 	}
+}
+class DocumentoJSON
+{
+    private Map<String,Integer> secciones;
+    private List<InformacionDiapositivas> diapositivas;
+
+    public DocumentoJSON()
+    {
+
+    }
+
+    public DocumentoJSON(Map<String,Integer> secciones,List<InformacionDiapositivas> diapositivas)
+    {
+        this.secciones = secciones;
+        this.diapositivas = diapositivas;
+    }
+
+    public Map<String,Integer> getSecciones()
+    {
+        return secciones;
+    }
+
+    public void setSecciones(Map<String,Integer> secciones)
+    {
+        this.secciones = secciones;
+    }
+
+    public List<InformacionDiapositivas> getDiapositivas()
+    {
+        return diapositivas;
+    }
+
+    public void setDiapositivas(List<InformacionDiapositivas> diapositivas)
+    {
+        this.diapositivas = diapositivas;
+    }
 }
