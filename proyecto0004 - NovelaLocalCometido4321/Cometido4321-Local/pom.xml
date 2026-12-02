@@ -79,6 +79,13 @@
 	    <artifactId>jackson-databind</artifactId>
 	    <version>2.19.2</version>
 	</dependency>
+	
+	<!-- CTBorder no pertenece a la API principal de Apache POI, sino a las clases XML generadas de OOXML -->
+	<dependency>
+	    <groupId>org.apache.poi</groupId>
+	    <artifactId>ooxml-schemas</artifactId>
+	    <version>1.4</version>
+	</dependency>
 </dependencies>
 
   <build>

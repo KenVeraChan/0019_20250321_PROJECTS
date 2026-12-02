@@ -13,6 +13,7 @@ import java.io.FileOutputStream;   //O añadir throws IOException en la firma de
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -40,9 +41,15 @@ import org.apache.poi.xslf.usermodel.XSLFNotes;
 import org.apache.poi.xslf.usermodel.XSLFShape;
 import org.apache.poi.xslf.usermodel.XSLFSlide;
 import org.apache.poi.xslf.usermodel.XSLFTextShape;
+import org.apache.poi.xwpf.usermodel.ParagraphAlignment;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;   //De aqui para abajo estos tres, crean 
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;  //El archivo .docx, los párrafos y los bloques 
 import org.apache.poi.xwpf.usermodel.XWPFRun;        //De texto con formato (negritas, saltos de línea, etc.)
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPageBorders;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTSectPr;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.STBorder;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.STPageBorderOffset;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTBorder;
 
 import com.fasterxml.jackson.databind.ObjectMapper;   //Lee el archivo ficheroJSON.json y lo transforma en tu array Diapositiva[]
 
@@ -782,11 +789,62 @@ public class BorradorNovela implements ActionListener
 		     	}
 		     }
 	     //5) CREAR EL DOCUMENTO DE WORD EN MEMORIA Y ESCRIBIRLO EN DISCO
-	     try (XWPFDocument documentoWORD = new XWPFDocument();
-	          FileOutputStream out = new FileOutputStream(wordSalida)) {
-	    	 documentoWORD.write(out);
-	     }
-	     System.out.println("Fichero Word creado en: " + wordSalida.getAbsolutePath());
+	       XWPFDocument documentoWORD = new XWPFDocument();
+
+	        //5.1) CREA EL PARRAFO
+	        XWPFParagraph parrafo = documentoWORD.createParagraph();
+	        parrafo.setAlignment(ParagraphAlignment.CENTER);
+
+	        //5.2) CREA EL TEXTO
+	        XWPFRun texto = parrafo.createRun();
+
+	        texto.setText("DOCUMENTO PERSONALIZADO");
+	        texto.setBold(true);
+	        texto.setFontFamily("Calibri");
+	        texto.setFontSize(18);
+	        texto.setColor("5C0011");
+
+	        //5.3) CREA BORDE DE PAGINA
+	        	//5.3.1) DETECTA EL DOCUMENTO Y LOS BORDES DEL MISMO
+		        CTSectPr sectPr = documentoWORD.getDocument().getBody().addNewSectPr();
+	
+		        CTPageBorders borders = sectPr.addNewPgBorders();
+		        borders.setOffsetFrom(STPageBorderOffset.PAGE);
+	
+		        //5.3.2) ESTILOS A LOS BORDES
+		        CTBorder top = borders.addNewTop();
+		        top.setVal(STBorder.DOUBLE);
+		        top.setSz(BigInteger.valueOf(36));
+		        top.setSpace(BigInteger.valueOf(24)); // separación desde el borde
+		        top.setColor("5C0011");
+	
+		        CTBorder bottom = borders.addNewBottom();
+		        bottom.setVal(STBorder.DOUBLE);
+		        bottom.setSz(BigInteger.valueOf(36));
+		        bottom.setSpace(BigInteger.valueOf(24)); // separación desde el borde
+		        bottom.setColor("5C0011");
+	
+		        CTBorder left = borders.addNewLeft();
+		        left.setVal(STBorder.DOUBLE);
+		        left.setSz(BigInteger.valueOf(36));
+		        left.setSpace(BigInteger.valueOf(24)); // separación desde el borde
+		        left.setColor("5C0011");
+	
+		        CTBorder right = borders.addNewRight();
+		        right.setVal(STBorder.DOUBLE);
+		        right.setSz(BigInteger.valueOf(36));
+		        right.setSpace(BigInteger.valueOf(24)); // separación desde el borde
+		        right.setColor("5C0011");
+	        
+	        //5.4) GUARDAR EL DOCUMENTO
+	        FileOutputStream saldiaDocumento = new FileOutputStream(wordSalida);
+	        documentoWORD.write(saldiaDocumento);
+
+	        //5.5) CIERRA EL FileOutputStream y EL DOCUMENTO DE WORD
+	        saldiaDocumento.close();
+	        documentoWORD.close();
+	        
+	        //System.out.println("Fichero Word creado en: " + wordSalida.getAbsolutePath());
 	}
 	public Map<String,Integer> getSeccionesPowerPoint(File jsonSalida,File fichero)
 	{
@@ -892,7 +950,6 @@ class DiapositivaIterante
 		this.textoFigura = textoFigura;
 	}
 }
-
 class InformacionDiapositivas
 {
 	private int numeroDiapositiva;   //ZONA NUMERO DE LA DIAPOSITIVA
