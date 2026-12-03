@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -44,11 +45,14 @@ import org.apache.poi.xslf.usermodel.XSLFTextShape;
 import org.apache.poi.xwpf.usermodel.ParagraphAlignment;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;   //De aqui para abajo estos tres, crean 
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;  //El archivo .docx, los párrafos y los bloques 
+import org.apache.poi.xwpf.usermodel.LineSpacingRule; //Regla de interlineado del párrafo (simple, 1,15, etc.)
 import org.apache.poi.xwpf.usermodel.XWPFRun;        //De texto con formato (negritas, saltos de línea, etc.)
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPageBorders;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTSectPr;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.STBorder;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.STPageBorderOffset;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPageMar;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPageSz;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTBorder;
 
 import com.fasterxml.jackson.databind.ObjectMapper;   //Lee el archivo ficheroJSON.json y lo transforma en tu array Diapositiva[]
@@ -779,7 +783,8 @@ public class BorradorNovela implements ActionListener
 		     	}
 		     	case 4:
 		     	{
-		     		//ATENCION, EXTRACCOIN 
+		     		//ATENCION, EXTRACCION DE LA NOVELA COMPLETA
+		     		//Sólo en este caso el Word llevará, como primera página, el índice de secciones del JSON
 		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+".docx");		
 		     		break;
 		     	}
@@ -788,63 +793,506 @@ public class BorradorNovela implements ActionListener
 		     		//No hace nada
 		     	}
 		     }
-	     //5) CREAR EL DOCUMENTO DE WORD EN MEMORIA Y ESCRIBIRLO EN DISCO
-	       XWPFDocument documentoWORD = new XWPFDocument();
+	     //5) CREAR EL DOCUMENTO DE WORD EN MEMORIA Y RELLENARLO CON EL JSON
+	     	//5.0) Si el switch no reconoció la opción, no hay ruta de salida y no se continúa
+	     	if (wordSalida == null)
+	     	{
+	     		// No existe un .docx que rellenar para un selector desconocido
+	     		return;
+	     	}
 
-	        //5.1) CREA EL PARRAFO
-	        XWPFParagraph parrafo = documentoWORD.createParagraph();
-	        parrafo.setAlignment(ParagraphAlignment.CENTER);
+	     	//5.1) Color granate del marco y de las etiquetas (el mismo #5C0011 ya usado en este método)
+	     	String colorGranate = "5C0011";
 
-	        //5.2) CREA EL TEXTO
-	        XWPFRun texto = parrafo.createRun();
+	     	//5.2) El documento se arma en memoria: índice (solo caso 4), una página por diapositiva y el marco
+	     	try (XWPFDocument documentoWORD = new XWPFDocument())
+	     	{
+	     		//5.2.1) El índice de secciones del JSON solo aparece en la extracción de la novela completa
+	     		if (selectorOpcion == 4)
+	     		{
+	     			// Primera página del Word: nombres de sección y el tramo de diapositivas que cubre cada una
+	     			this.escribirIndiceSecciones(documentoWORD, secciones, colorGranate);
+	     		}
 
-	        texto.setText("DOCUMENTO PERSONALIZADO");
-	        texto.setBold(true);
-	        texto.setFontFamily("Calibri");
-	        texto.setFontSize(18);
-	        texto.setColor("5C0011");
+	     		//5.2.2) Recorre las diapositivas que el JSON guardó para la opción elegida en el switch
+	     		boolean primeraPaginaDeCapitulo = true;
+	     		// Sin lista no hay capítulos que volcar (el índice del caso 4, si tocaba, ya está escrito)
+	     		if (diapositivas != null)
+	     		{
+	     			// Cada elemento es una diapositiva del PowerPoint ya pasada al JSON
+	     			for (InformacionDiapositivas diapositiva : diapositivas)
+	     			{
+	     				// Un hueco nulo dentro de la lista no se puede pintar
+	     				if (diapositiva == null)
+	     				{
+	     					// Se pasa a la siguiente entrada del JSON
+	     					continue;
+	     				}
+	     				// numeroDiapositiva es la posición de esa lámina dentro del PowerPoint (1, 2, 3...)
+	     				int numero = diapositiva.getNumeroDiapositiva();
+	     				// El rango del switch deja fuera cualquier diapositiva que no pidió el usuario
+	     				if (numero < diapositivaInicial || numero > diapositivaFinal)
+	     				{
+	     					// Esta lámina no entra en el documento de esta opción
+	     					continue;
+	     				}
+	     				// Hay salto de página si ya se escribió el índice o si este no es el primer capítulo
+	     				boolean saltoDePagina = (selectorOpcion == 4) || !primeraPaginaDeCapitulo;
+	     				// Zona superior (título, sección y fecha) más el cuerpo de textoCuerpo
+	     				this.escribirDiapositivaWord(documentoWORD, diapositiva, secciones, colorGranate, saltoDePagina);
+	     				// A partir de aquí cualquier otro capítulo debe empezar en una página nueva
+	     				primeraPaginaDeCapitulo = false;
+	     			}
+	     		}
 
-	        //5.3) CREA BORDE DE PAGINA
-	        	//5.3.1) DETECTA EL DOCUMENTO Y LOS BORDES DEL MISMO
-		        CTSectPr sectPr = documentoWORD.getDocument().getBody().addNewSectPr();
-	
-		        CTPageBorders borders = sectPr.addNewPgBorders();
-		        borders.setOffsetFrom(STPageBorderOffset.PAGE);
-	
-		        //5.3.2) ESTILOS A LOS BORDES
-		        CTBorder top = borders.addNewTop();
-		        top.setVal(STBorder.DOUBLE);
-		        top.setSz(BigInteger.valueOf(36));
-		        top.setSpace(BigInteger.valueOf(24)); // separación desde el borde
-		        top.setColor("5C0011");
-	
-		        CTBorder bottom = borders.addNewBottom();
-		        bottom.setVal(STBorder.DOUBLE);
-		        bottom.setSz(BigInteger.valueOf(36));
-		        bottom.setSpace(BigInteger.valueOf(24)); // separación desde el borde
-		        bottom.setColor("5C0011");
-	
-		        CTBorder left = borders.addNewLeft();
-		        left.setVal(STBorder.DOUBLE);
-		        left.setSz(BigInteger.valueOf(36));
-		        left.setSpace(BigInteger.valueOf(24)); // separación desde el borde
-		        left.setColor("5C0011");
-	
-		        CTBorder right = borders.addNewRight();
-		        right.setVal(STBorder.DOUBLE);
-		        right.setSz(BigInteger.valueOf(36));
-		        right.setSpace(BigInteger.valueOf(24)); // separación desde el borde
-		        right.setColor("5C0011");
-	        
-	        //5.4) GUARDAR EL DOCUMENTO
-	        FileOutputStream saldiaDocumento = new FileOutputStream(wordSalida);
-	        documentoWORD.write(saldiaDocumento);
+	     		//5.2.3) El marco se aplica al final: en OOXML las propiedades de sección tienen que ser lo último del cuerpo
+	     		this.aplicarMarcoGranate(documentoWORD, colorGranate);
 
-	        //5.5) CIERRA EL FileOutputStream y EL DOCUMENTO DE WORD
-	        saldiaDocumento.close();
-	        documentoWORD.close();
-	        
-	        //System.out.println("Fichero Word creado en: " + wordSalida.getAbsolutePath());
+	     		//5.2.4) Vuelca el documento ya relleno en la ruta que decidió el switch
+	     		try (FileOutputStream salidaDocumento = new FileOutputStream(wordSalida))
+	     		{
+	     			// Escribe todos los párrafos, el índice y el marco en el .docx
+	     			documentoWORD.write(salidaDocumento);
+	     		}
+	     	}
+
+	     	//5.3) Aviso de que el Word de esta opción ya está escrito en disco
+	     	JOptionPane.showMessageDialog(null, "Documento Word generado correctamente:\n" + wordSalida.getAbsolutePath());
+	}
+
+	// Escribe la primera página del caso 4 con las secciones guardadas en el JSON.
+	// El entero de cada sección es cuántas diapositivas contiene, no el número final:
+	// un 2 cubre las diapositivas 1 y 2; el siguiente 5 cubre las cinco siguientes (3, 4, 5, 6 y 7).
+	
+	private void escribirIndiceSecciones(XWPFDocument documentoWORD, Map<String, Integer> secciones, String colorGranate)
+	{
+		// Párrafo del título de la página de índice
+		XWPFParagraph tituloIndice = documentoWORD.createParagraph();
+		// El índice se presenta centrado, como portadilla de la novela completa
+		tituloIndice.setAlignment(ParagraphAlignment.CENTER);
+		// Separación respecto de la primera sección listada debajo
+		tituloIndice.setSpacingAfter(400);
+
+		// Texto "ÍNDICE": mayúsculas, más grande y en el granate del marco
+		XWPFRun tituloRun = tituloIndice.createRun();
+		// La palabra del título de esta página
+		tituloRun.setText("ÍNDICE");
+		// Destacado para que se lea como encabezado de la novela
+		tituloRun.setBold(true);
+		// Misma familia que el resto del documento
+		tituloRun.setFontFamily("Calibri");
+		// Tamaño de portadilla, por encima de las etiquetas de cada capítulo
+		tituloRun.setFontSize(22);
+		// Mismo granate que el marco de página
+		tituloRun.setColor(colorGranate);
+
+		// Sin mapa de secciones no hay entradas que listar: la página queda solo con el título
+		if (secciones == null || secciones.isEmpty())
+		{
+			// Párrafo que explica la ausencia de secciones en el JSON
+			XWPFParagraph vacio = documentoWORD.createParagraph();
+			// Alineado a la izquierda, igual que las entradas cuando sí existen
+			vacio.setAlignment(ParagraphAlignment.LEFT);
+			// Run con el aviso
+			XWPFRun aviso = vacio.createRun();
+			// Texto visible para no dejar la página en blanco bajo el título
+			aviso.setText("No hay secciones registradas en el JSON.");
+			// Familia común del documento
+			aviso.setFontFamily("Calibri");
+			// Tamaño de lectura normal
+			aviso.setFontSize(12);
+			// Negro, para distinguirlo del título granate
+			aviso.setColor("000000");
+			// No se sigue recorriendo un mapa vacío
+			return;
+		}
+
+		// El primer tramo de la novela empieza en la diapositiva 1 del PowerPoint
+		int inicioTramo = 1;
+		// LinkedHashMap (el que escribe y relee Jackson) conserva el orden de las secciones del PowerPoint
+		for (Map.Entry<String, Integer> entrada : secciones.entrySet())
+		{
+			// Nombre de la sección tal como viene en la clave del JSON
+			String nombre = entrada.getKey() == null ? "" : entrada.getKey().trim();
+			// Entero que sigue al nombre: cantidad de diapositivas de ESA sección, no un acumulado
+			int cantidad = entrada.getValue() == null ? 0 : entrada.getValue();
+			// Última diapositiva del tramo. Con cantidad 2 e inicio 1, el fin es 2
+			int finTramo = inicioTramo + cantidad - 1;
+
+			// Párrafo con el nombre de la sección
+			XWPFParagraph parrafoNombre = documentoWORD.createParagraph();
+			// Las entradas del índice se leen de izquierda a derecha
+			parrafoNombre.setAlignment(ParagraphAlignment.LEFT);
+			// Sangría para que el bloque se vea como lista bajo el título
+			parrafoNombre.setIndentationLeft(400);
+			// Poca separación: el rango de diapositivas va justo debajo del nombre
+			parrafoNombre.setSpacingBefore(160);
+			parrafoNombre.setSpacingAfter(0);
+
+			// Nombre de la sección en granate, como el resto de rótulos del documento
+			XWPFRun nombreRun = parrafoNombre.createRun();
+			// El nombre puede venir vacío si la clave del JSON lo estaba
+			nombreRun.setText(nombre);
+			// Negrita para separarlo del renglón del rango
+			nombreRun.setBold(true);
+			// Familia común
+			nombreRun.setFontFamily("Calibri");
+			// Un poco mayor que el renglón del rango, sin llegar al título ÍNDICE
+			nombreRun.setFontSize(14);
+			// Granate del marco
+			nombreRun.setColor(colorGranate);
+
+			// Párrafo con el tramo de diapositivas que explica el entero del JSON
+			XWPFParagraph parrafoRango = documentoWORD.createParagraph();
+			// Misma alineación que el nombre
+			parrafoRango.setAlignment(ParagraphAlignment.LEFT);
+			// Misma sangría que el nombre para que nombre y rango formen una sola entrada
+			parrafoRango.setIndentationLeft(400);
+			// Cierre de la entrada antes de la sección siguiente
+			parrafoRango.setSpacingAfter(80);
+
+			// Texto del rango. Una sola diapositiva no se escribe como intervalo
+			String textoRango;
+			// Cantidad 0: la sección está en el JSON pero no aporta láminas
+			if (cantidad <= 0)
+			{
+				// No hay números que acotar
+				textoRango = "Sin diapositivas en esta sección";
+			}
+			// Cantidad 1: el inicio y el fin coinciden
+			else if (inicioTramo == finTramo)
+			{
+				// Una única diapositiva, la del número inicioTramo
+				textoRango = "Diapositiva " + inicioTramo;
+			}
+			else
+			{
+				// Ejemplo: inicio 3 y cantidad 5 producen "Diapositivas 3 - 7"
+				textoRango = "Diapositivas " + inicioTramo + " - " + finTramo;
+			}
+
+			// Run del rango, en negro y más pequeño que el nombre
+			XWPFRun rangoRun = parrafoRango.createRun();
+			// El texto ya decidido según la cantidad
+			rangoRun.setText(textoRango);
+			// Sin negrita: es el dato, no el rótulo
+			rangoRun.setBold(false);
+			// Familia común
+			rangoRun.setFontFamily("Calibri");
+			// Tamaño de lectura del dato
+			rangoRun.setFontSize(12);
+			// Negro para contrastar con el nombre granate
+			rangoRun.setColor("000000");
+
+			// La sección siguiente empieza justo después de este tramo
+			if (cantidad > 0)
+			{
+				// Con el ejemplo del 2 y luego el 5, aquí inicioTramo pasa de 1 a 3 y después a 8
+				inicioTramo = finTramo + 1;
+			}
+		}
+	}
+
+	// Pinta una diapositiva en su propia página: tres renglones de presentación y, debajo, textoCuerpo.
+	private void escribirDiapositivaWord(XWPFDocument documentoWORD, InformacionDiapositivas diapositiva, Map<String, Integer> secciones, String colorGranate, boolean saltoDePagina)
+	{
+		// Título del capítulo pasado a minúsculas, en una sola línea
+		String tituloMinuscula = this.tituloCapituloEnMinuscula(diapositiva.getTextoTitulo());
+		// Sección a la que pertenece esta diapositiva, acumulando los enteros del JSON
+		String nombreSeccion = this.nombreSeccionDeDiapositiva(secciones, diapositiva.getNumeroDiapositiva());
+		// Fecha recortada de textoPie: se escribe solo lo que hay antes de "--"
+		String fecha = this.extraerFechaCapitulo(diapositiva.getTextoPie());
+
+		// Primer renglón. El salto de página, si toca, va en este párrafo para no dejar una hoja en blanco
+		this.escribirLineaPresentacion(documentoWORD, "TÍTULO CAPÍTULO ", tituloMinuscula, colorGranate, saltoDePagina);
+		// Segundo renglón, en la misma página que el título
+		this.escribirLineaPresentacion(documentoWORD, "SECCIÓN CAPÍTULO ", nombreSeccion, colorGranate, false);
+		// Tercer renglón, todavía dentro de la zona superior
+		this.escribirLineaPresentacion(documentoWORD, "FECHA CAPÍTULO ", fecha, colorGranate, false);
+		// Cuerpo, separado de la fecha y con un tamaño de letra que procura caber en el resto de la página
+		this.escribirCuerpoDiapositiva(documentoWORD, diapositiva.getTextoCuerpo());
+	}
+
+	// Un renglón de la zona superior: etiqueta en mayúsculas, granate y algo mayor, y el valor a continuación.
+	private void escribirLineaPresentacion(XWPFDocument documentoWORD, String etiqueta, String valor, String colorGranate, boolean saltoDePagina)
+	{
+		// Párrafo único: etiqueta y valor comparten la misma línea y solo saltan de renglón si no caben
+		XWPFParagraph parrafo = documentoWORD.createParagraph();
+		// pageBreakBefore empieza este capítulo en una hoja nueva sin crear un párrafo vacío delante
+		parrafo.setPageBreak(saltoDePagina);
+		// Izquierda, para que se lea "ETIQUETA valor" de corrido
+		parrafo.setAlignment(ParagraphAlignment.LEFT);
+		// Las tres líneas de la cabecera van juntas, con poca aire entre ellas
+		parrafo.setSpacingBefore(0);
+		parrafo.setSpacingAfter(60);
+
+		// Run de la etiqueta (TÍTULO CAPÍTULO, SECCIÓN CAPÍTULO o FECHA CAPÍTULO)
+		XWPFRun etiquetaRun = parrafo.createRun();
+		// La etiqueta ya llega en mayúsculas; el espacio final la separa del valor
+		etiquetaRun.setText(etiqueta);
+		// Negrita para marcarla como rótulo
+		etiquetaRun.setBold(true);
+		// Familia del documento
+		etiquetaRun.setFontFamily("Calibri");
+		// Un poco mayor que el valor de la misma línea (16 frente a 13)
+		etiquetaRun.setFontSize(16);
+		// Granate, el mismo color del marco
+		etiquetaRun.setColor(colorGranate);
+
+		// Run del valor, inmediatamente después de la etiqueta y en el mismo párrafo
+		XWPFRun valorRun = parrafo.createRun();
+		// Un valor nulo se escribe como cadena vacía para no romper el renglón
+		valorRun.setText(valor == null ? "" : valor);
+		// El valor no va en negrita: así se distingue de la etiqueta
+		valorRun.setBold(false);
+		// Familia del documento
+		valorRun.setFontFamily("Calibri");
+		// Ligeramente menor que la etiqueta
+		valorRun.setFontSize(13);
+		// Negro, para que el dato se lea sobre el granate de la etiqueta
+		valorRun.setColor("000000");
+	}
+
+	// Escribe textoCuerpo bajo la cabecera, con un blanco de separación y la letra ajustada a su longitud.
+	private void escribirCuerpoDiapositiva(XWPFDocument documentoWORD, String textoCuerpo)
+	{
+		// Párrafo que ocupa el resto de la página por debajo de la zona superior
+		XWPFParagraph parrafo = documentoWORD.createParagraph();
+		// El cuerpo se lee de izquierda a derecha, respetando los saltos que ya trae el JSON
+		parrafo.setAlignment(ParagraphAlignment.LEFT);
+		// Hueco entre FECHA CAPÍTULO y el primer renglón del capítulo
+		parrafo.setSpacingBefore(400);
+		// Sin espacio extra al cerrar: la página siguiente la abre el salto del capítulo que venga
+		parrafo.setSpacingAfter(0);
+		// Interlineado simple: es el que usa calcularTamanoLetraCuerpo para decidir si el texto cabe
+		parrafo.setSpacingBetween(1.0, LineSpacingRule.AUTO);
+
+		// Tamaño en puntos según cuántas líneas ocupará este textoCuerpo en una página A4
+		int tamano = this.calcularTamanoLetraCuerpo(textoCuerpo);
+		// Null se trata como texto vacío: la página conserva la cabecera y no revienta el run
+		String texto = textoCuerpo == null ? "" : textoCuerpo;
+		// \\R parte por cualquier salto de línea; el -1 conserva el último tramo aunque esté vacío
+		String[] lineas = texto.split("\\R", -1);
+
+		// Un solo run para todo el cuerpo: así el tamaño de letra vale para todas las líneas
+		XWPFRun cuerpoRun = parrafo.createRun();
+		// Familia del documento
+		cuerpoRun.setFontFamily("Calibri");
+		// El tamaño calculado para que el capítulo procure quedarse en esta página
+		cuerpoRun.setFontSize(tamano);
+		// Texto de lectura en negro
+		cuerpoRun.setColor("000000");
+		// El cuerpo no es un rótulo
+		cuerpoRun.setBold(false);
+
+		// Índice del elemento de texto dentro del run; cada línea nueva suma uno
+		int posicionTexto = 0;
+		// Se vuelcan las líneas en orden, con un salto de Word entre ellas
+		for (int i = 0; i < lineas.length; i++)
+		{
+			// La primera línea no lleva salto delante: el spacingBefore ya separó la cabecera
+			if (i > 0)
+			{
+				// Salto de línea dentro del mismo párrafo y de la misma página mientras quepa
+				cuerpoRun.addBreak();
+			}
+			// Coloca esta línea en la posición de texto que le toca dentro del run
+			cuerpoRun.setText(lineas[i], posicionTexto);
+			// La siguiente línea del JSON ocupará el siguiente hueco de texto del run
+			posicionTexto++;
+		}
+	}
+
+	// Pasa el título del capítulo a minúsculas y a una sola línea, para ir junto a TÍTULO CAPÍTULO.
+	private String tituloCapituloEnMinuscula(String textoTitulo)
+	{
+		// Sin título, el renglón muestra solo la etiqueta
+		if (textoTitulo == null)
+		{
+			// Cadena vacía, no la palabra "null"
+			return "";
+		}
+		// Los saltos que pudiera traer el título se convierten en espacios para no romper la cabecera
+		String unaLinea = textoTitulo.replace("\r\n", " ").replace('\n', ' ').replace('\r', ' ').trim();
+		// Minúsculas en español, para que Í, Ñ y las tildes bajen de caja bien
+		return unaLinea.toLowerCase(Locale.forLanguageTag("es-ES"));
+	}
+
+	// Localiza la sección de una diapositiva acumulando el entero que el JSON guarda tras cada nombre.
+	// Ese entero es la cantidad de láminas de la sección: 2 significa las diapositivas 1 y 2;
+	// el 5 siguiente significa las diapositivas 3, 4, 5, 6 y 7. El número de la diapositiva
+	// es su posición en el PowerPoint, y cae dentro del primer tramo acumulado que lo alcance.
+	private String nombreSeccionDeDiapositiva(Map<String, Integer> secciones, int numeroDiapositiva)
+	{
+		// Sin secciones en el JSON no hay nombre que asignar
+		if (secciones == null || secciones.isEmpty())
+		{
+			// Texto visible en el renglón SECCIÓN CAPÍTULO
+			return "Sin sección";
+		}
+		// Suma de las cantidades ya recorridas. Cuando supere o iguale al número, esa sección es la suya
+		int acumulado = 0;
+		// El orden de recorrido es el orden en que las secciones se extrajeron del PowerPoint
+		for (Map.Entry<String, Integer> entrada : secciones.entrySet())
+		{
+			// Cantidad de diapositivas de esta sección (el entero del JSON)
+			int cantidad = entrada.getValue() == null ? 0 : entrada.getValue();
+			// El tramo crece: tras un 2, acumulado vale 2; tras el 5 siguiente, vale 7
+			acumulado = acumulado + cantidad;
+			// La diapositiva cae en esta sección si su posición no pasa del acumulado
+			if (numeroDiapositiva <= acumulado)
+			{
+				// Nombre que se escribe a la derecha de SECCIÓN CAPÍTULO
+				return entrada.getKey() == null ? "" : entrada.getKey().trim();
+			}
+		}
+		// La posición queda más allá de todas las secciones registradas
+		return "Sin sección";
+	}
+
+	// Se queda con la fecha de textoPie y tira el resto a partir de los dos guiones "--", sin escribirlos.
+	private String extraerFechaCapitulo(String textoPie)
+	{
+		// Sin pie no hay fecha que poner junto a FECHA CAPÍTULO
+		if (textoPie == null)
+		{
+			// El renglón quedará con la etiqueta sola
+			return "";
+		}
+		// El pie puede traer saltos de línea; para la cabecera se deja en un solo renglón
+		String texto = textoPie.replace("\r\n", " ").replace('\n', ' ').replace('\r', ' ').trim();
+		// Los dos guiones son la señal de parada: lo que va detrás no se escribe
+		int corte = texto.indexOf("--");
+		// Solo se recorta cuando la señal está presente
+		if (corte >= 0)
+		{
+			// substring excluye los propios guiones, que empiezan en "corte"
+			texto = texto.substring(0, corte);
+		}
+		// Quita el blanco que suele quedar entre la fecha y los guiones
+		return texto.trim();
+	}
+
+	// Elige el tamaño de letra de textoCuerpo para que el capítulo procure caber bajo la cabecera, en una página A4.
+	// Se prueba de mayor a menor. Por debajo de 8 pt se mantiene 8 y, si aun así no cabe, Word sigue en la hoja siguiente
+	// en lugar de cortar el texto.
+	private int calcularTamanoLetraCuerpo(String textoCuerpo)
+	{
+		// Un cuerpo vacío no necesita encogerse: se deja un tamaño de lectura cómodo
+		if (textoCuerpo == null || textoCuerpo.isBlank())
+		{
+			// 12 pt cuando no hay texto que medir
+			return 12;
+		}
+		// Cuenta los saltos que ya trae el PowerPoint, porque cada uno obliga a una línea nueva
+		int saltosDeLinea = 0;
+		// Recorre el cuerpo carácter a carácter
+		for (int i = 0; i < textoCuerpo.length(); i++)
+		{
+			// Un \n (también el de un \r\n) marca el final de una línea del JSON
+			if (textoCuerpo.charAt(i) == '\n')
+			{
+				// Suma esa línea ya partida
+				saltosDeLinea++;
+			}
+		}
+		// Tamaños candidatos, del más legible al más pequeño que todavía se lee
+		int[] tamanos = {14, 12, 11, 10, 9, 8};
+		// Caracteres que caben en una línea A4 con el margen interior al marco, para cada tamaño
+		int[] caracteresPorLinea = {72, 85, 92, 100, 112, 125};
+		// Líneas útiles bajo las tres líneas de presentación y el espacio de separación, para cada tamaño
+		int[] lineasDisponibles = {30, 36, 40, 44, 50, 56};
+		// Se acepta el primer tamaño cuya estimación no se sale de la página
+		for (int i = 0; i < tamanos.length; i++)
+		{
+			// Líneas que saldrían solo por el ancho, además de las que ya imponen los saltos
+			int porAncho = (textoCuerpo.length() / caracteresPorLinea[i]) + 1;
+			// Manda el mayor de los dos: un texto con muchos saltos cortos ocupa más que su número de caracteres
+			int lineasNecesarias = Math.max(saltosDeLinea + 1, porAncho);
+			// Este tamaño cabe en el hueco que deja la cabecera
+			if (lineasNecesarias <= lineasDisponibles[i])
+			{
+				// Se usa y no se prueba un tamaño menor
+				return tamanos[i];
+			}
+		}
+		// Ningún tamaño estimado cupo: 8 pt es el suelo, y el sobrante continúa en la página siguiente
+		return 8;
+	}
+
+	// Marco granate doble en todas las páginas, el mismo que ya se proponía en este método.
+	// Se invoca al cerrar el documento para que sectPr quede como último elemento del cuerpo.
+	private void aplicarMarcoGranate(XWPFDocument documentoWORD, String colorGranate)
+	{
+		// Propiedades de la única sección: el marco y los márgenes valen también para la página del índice
+		CTSectPr sectPr = documentoWORD.getDocument().getBody().addNewSectPr();
+
+		// Página A4. Las medidas van en twips (1440 twips = 1 pulgada = 2,54 cm)
+		CTPageSz tamanoPagina = sectPr.addNewPgSz();
+		// Ancho A4: 11906 twips
+		tamanoPagina.setW(BigInteger.valueOf(11906));
+		// Alto A4: 16838 twips
+		tamanoPagina.setH(BigInteger.valueOf(16838));
+
+		// Márgenes más anchos que el marco para que el texto quede dentro de la línea granate
+		CTPageMar margenes = sectPr.addNewPgMar();
+		// 1300 twips superan los 24 pt de separación del marco (24 pt = 480 twips) más el grosor de la línea
+		margenes.setTop(BigInteger.valueOf(1300));
+		// Mismo margen inferior
+		margenes.setBottom(BigInteger.valueOf(1300));
+		// Mismo margen izquierdo
+		margenes.setLeft(BigInteger.valueOf(1300));
+		// Mismo margen derecho
+		margenes.setRight(BigInteger.valueOf(1300));
+
+		// El marco se mide desde el borde físico de la hoja, no desde el texto
+		CTPageBorders borders = sectPr.addNewPgBorders();
+		// PAGE ancla la separación al borde de la página
+		borders.setOffsetFrom(STPageBorderOffset.PAGE);
+
+		// Lado superior: doble línea granate, igual que el diseño original de este método
+		CTBorder top = borders.addNewTop();
+		// Línea doble
+		top.setVal(STBorder.DOUBLE);
+		// sz va en octavos de punto: 36 equivale a 4,5 pt de grosor
+		top.setSz(BigInteger.valueOf(36));
+		// Separación, en puntos, entre el borde de la hoja y la línea
+		top.setSpace(BigInteger.valueOf(24));
+		// Granate #5C0011
+		top.setColor(colorGranate);
+
+		// Lado inferior, con las mismas medidas
+		CTBorder bottom = borders.addNewBottom();
+		// Línea doble
+		bottom.setVal(STBorder.DOUBLE);
+		// Mismo grosor que el lado superior
+		bottom.setSz(BigInteger.valueOf(36));
+		// Misma separación que el lado superior
+		bottom.setSpace(BigInteger.valueOf(24));
+		// Mismo granate
+		bottom.setColor(colorGranate);
+
+		// Lado izquierdo, con las mismas medidas
+		CTBorder left = borders.addNewLeft();
+		// Línea doble
+		left.setVal(STBorder.DOUBLE);
+		// Mismo grosor
+		left.setSz(BigInteger.valueOf(36));
+		// Misma separación
+		left.setSpace(BigInteger.valueOf(24));
+		// Mismo granate
+		left.setColor(colorGranate);
+
+		// Lado derecho, con las mismas medidas
+		CTBorder right = borders.addNewRight();
+		// Línea doble
+		right.setVal(STBorder.DOUBLE);
+		// Mismo grosor
+		right.setSz(BigInteger.valueOf(36));
+		// Misma separación
+		right.setSpace(BigInteger.valueOf(24));
+		// Mismo granate
+		right.setColor(colorGranate);
 	}
 	public Map<String,Integer> getSeccionesPowerPoint(File jsonSalida,File fichero)
 	{
