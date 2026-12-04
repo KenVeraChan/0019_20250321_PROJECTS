@@ -34,6 +34,7 @@ import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
 
+import org.apache.poi.ooxml.POIXMLProperties;
 import org.apache.poi.openxml4j.util.ZipSecureFile;
 import org.apache.poi.sl.usermodel.Placeholder;
 import org.apache.poi.util.IOUtils;
@@ -807,6 +808,9 @@ public class BorradorNovela implements ActionListener
 	     	//5.2) El documento se arma en memoria: índice (solo caso 4), una página por diapositiva y el marco
 	     	try (XWPFDocument documentoWORD = new XWPFDocument())
 	     	{
+	     		//5.2.0) Cambiar el autor por defecto ("Apache POI") antes de rellenar y escribir el .docx
+	     		documentoWORD.getProperties().getCoreProperties().setCreator("Familia Wissangel Rousher");
+	     		
 	     		//5.2.1) El índice de secciones del JSON solo aparece en la extracción de la novela completa
 	     		if (selectorOpcion == 4)
 	     		{
@@ -1004,11 +1008,11 @@ public class BorradorNovela implements ActionListener
 		String fecha = this.extraerFechaCapitulo(diapositiva.getTextoPie());
 
 		// Primer renglón. El salto de página, si toca, va en este párrafo para no dejar una hoja en blanco
-		this.escribirLineaPresentacion(documentoWORD, "TÍTULO CAPÍTULO ", tituloMinuscula, colorGranate, saltoDePagina);
+		this.escribirLineaPresentacion(documentoWORD, "TÍTULO CAPÍTULO: ", tituloMinuscula, colorGranate, saltoDePagina);
 		// Segundo renglón, en la misma página que el título
-		this.escribirLineaPresentacion(documentoWORD, "SECCIÓN CAPÍTULO ", nombreSeccion, colorGranate, false);
+		this.escribirLineaPresentacion(documentoWORD, "SECCIÓN CAPÍTULO: ", nombreSeccion, colorGranate, false);
 		// Tercer renglón, todavía dentro de la zona superior
-		this.escribirLineaPresentacion(documentoWORD, "FECHA CAPÍTULO ", fecha, colorGranate, false);
+		this.escribirLineaPresentacion(documentoWORD, "FECHA CAPÍTULO: ", fecha, colorGranate, false);
 		// Cuerpo, separado de la fecha y con un tamaño de letra que procura caber en el resto de la página
 		this.escribirCuerpoDiapositiva(documentoWORD, diapositiva.getTextoCuerpo());
 	}
@@ -1022,7 +1026,7 @@ public class BorradorNovela implements ActionListener
 		parrafo.setPageBreak(saltoDePagina);
 		// Izquierda, para que se lea "ETIQUETA valor" de corrido
 		parrafo.setAlignment(ParagraphAlignment.LEFT);
-		// Las tres líneas de la cabecera van juntas, con poca aire entre ellas
+		// Las tres líneas de la cabecera van juntas, con poco espacio entre ellas
 		parrafo.setSpacingBefore(0);
 		parrafo.setSpacingAfter(60);
 
