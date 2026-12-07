@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,10 +35,11 @@ import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
 
-import org.apache.poi.ooxml.POIXMLProperties;
 import org.apache.poi.openxml4j.util.ZipSecureFile;
 import org.apache.poi.sl.usermodel.Placeholder;
 import org.apache.poi.util.IOUtils;
+import org.apache.poi.util.Units;
+import org.apache.poi.wp.usermodel.HeaderFooterType;
 import org.apache.poi.xslf.usermodel.XMLSlideShow;
 import org.apache.poi.xslf.usermodel.XSLFNotes;
 import org.apache.poi.xslf.usermodel.XSLFShape;
@@ -45,11 +47,16 @@ import org.apache.poi.xslf.usermodel.XSLFSlide;
 import org.apache.poi.xslf.usermodel.XSLFTextShape;
 import org.apache.poi.xwpf.usermodel.ParagraphAlignment;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;   //De aqui para abajo estos tres, crean 
+import org.apache.poi.xwpf.usermodel.XWPFFooter;
+import org.apache.poi.xwpf.usermodel.XWPFHeader;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;  //El archivo .docx, los párrafos y los bloques 
+import org.apache.poi.xwpf.usermodel.Borders;
+import org.apache.poi.xwpf.usermodel.BreakType;
 import org.apache.poi.xwpf.usermodel.LineSpacingRule; //Regla de interlineado del párrafo (simple, 1,15, etc.)
 import org.apache.poi.xwpf.usermodel.XWPFRun;        //De texto con formato (negritas, saltos de línea, etc.)
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPageBorders;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTSectPr;
+import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTSimpleField;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.STBorder;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.STPageBorderOffset;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPageMar;
@@ -66,6 +73,10 @@ public class BorradorNovela implements ActionListener
 			private JLabel nombreSector,novelaCompletaBorrador;
 		    private JButton aceptar,volver;
 		    private JSpinner selectorPagina, selectorPagina2;
+		    private String titulo="COMETIDO 4321";
+		    private String rutaImagen="";
+	     	private String colorGranate = "5C0011";
+	     	private String colorDorado= "929302";
 
     //1) DECLARACION DEL JPANEL TABLERO
     private JPanel PanelHallNovela;
@@ -389,7 +400,7 @@ public class BorradorNovela implements ActionListener
         mostrarRAM("ANTES DE PROCESAR PPT",1);
 
         //2) SE SOLICITA EL FICHERO QUE SE PROCESARA DE TIPO POWER POINT
-	    File fichero = selectorURL();
+	    File fichero = selectorURL(1);   //SE SELECCIONA EL NUMERO 1 PORQUE ES RECOGER LA RUTA DEL FICHERO POWER POINT
 	
 	    if (fichero == null) 
 	    {   
@@ -443,27 +454,36 @@ public class BorradorNovela implements ActionListener
 		            StringBuilder cuerpo = new StringBuilder();
 		            //4.3 TEXTO DE LA FIGURA AÑADIDA
 		            String comentario="";
-		            boolean semaforo=false;
-		            
-		            for (XSLFShape shape : slide.getShapes()) 
+		            boolean figuraDetectada = false;
+
+		            for (XSLFShape shape : slide.getShapes())
 		            {
-	            	    Rectangle2D area = shape.getAnchor();  //Definimos el ancho de la caja texto detectada
-		            	if (shape instanceof XSLFTextShape textShape) 
-		            	{
-		            	    Placeholder tipo = textShape.getTextType();
-		            	    if (tipo == Placeholder.TITLE || tipo == Placeholder.CENTERED_TITLE){continue;}
-		            	    if(shape instanceof XSLFTextShape txt && area.getX()>600 && area.getY()<150)
-		            	    {
-		            	        comentario=txt.getText();   //Recogemos el contenido del texto de la figura
-		            	        semaforo=true;
-		            	    }
-		            	    String texto = textShape.getText();
-	
-		            	    if (texto != null && !texto.isBlank() && !semaforo) {
-		            	        cuerpo.append(texto).append("\n");
-		            	        semaforo=false;
-		            	    }
-		            	}
+		                Rectangle2D area = shape.getAnchor();
+		                if (!(shape instanceof XSLFTextShape textShape))
+		                {
+		                    continue;
+		                }
+		                Placeholder tipo = textShape.getTextType();
+		                // Ignorar títulos principales de PowerPoint
+		                if (tipo == Placeholder.TITLE || tipo == Placeholder.CENTERED_TITLE)
+		                {
+		                    continue;
+		                }
+		                String texto = textShape.getText();
+		                if (texto == null || texto.isBlank())
+		                {
+		                    continue;
+		                }
+
+		                // Detecta una única figura manual situada en la esquina superior derecha.
+		                if (!figuraDetectada && area.getX() > 600 && area.getY() < 150)
+		                {
+		                    comentario = texto.trim();
+		                    figuraDetectada = true;
+		                    continue;
+		                }
+		                // Todo lo que no sea la figura pasa al cuerpo
+		                cuerpo.append(texto.trim()).append("\n\n\n\n");
 		            }
 		            //4.4 TEXTO DE LAS NOTAS
 		            String notasTexto = "";
@@ -486,7 +506,6 @@ public class BorradorNovela implements ActionListener
 		                }
 		                notasTexto = sbNotas.toString();   //CONVERTIR A STRING DESDE STRINGBUILDER
 		            }
-		
 		            InformacionDiapositivas diapositiva =
 		                    new InformacionDiapositivas(
 		                            numSlide,
@@ -552,18 +571,46 @@ public class BorradorNovela implements ActionListener
 			}
 	}
 	//METODO PARA ELEGIR LA URL DEL FICHERO POR EL USUARIO
-	public File selectorURL()
+	public File selectorURL(int selector)
 	{
-		//1) SE DECLARA EL SELECTOR DE FICHERO
-	    JFileChooser chooser = new JFileChooser();
-	    
-	    //2) SE INVOCA UNA VENTANA DEL NAVEGADOR PARA ELEGIR UNA RUTA
-	    int resultado = chooser.showOpenDialog(null);
-
-	    //3) SE APRUEBA QUE LA SELECCION REALIZADA COINCIDA CON EL FORMATO POWER POINT
-	    if (resultado == JFileChooser.APPROVE_OPTION) {
-	        return chooser.getSelectedFile();  //DEVUELVE LA RUTA GENERADA POR EL USUARIO
-	    }
+		switch(selector)
+		{
+			case 1:
+			{
+			   //ELIGE LA UBICACION DEL POWER POINT PARA LEER SU CONTENIDO
+				//1) SE DECLARA EL SELECTOR DE FICHERO
+			    JFileChooser chooser = new JFileChooser();
+			    
+			    //2) SE INVOCA UNA VENTANA DEL NAVEGADOR PARA ELEGIR UNA RUTA
+			    int resultado = chooser.showOpenDialog(null);
+	
+			    //3) SE APRUEBA QUE LA SELECCION REALIZADA COINCIDA CON EL FORMATO POWER POINT
+			    if (resultado == JFileChooser.APPROVE_OPTION) {
+			        return chooser.getSelectedFile();  //DEVUELVE LA RUTA GENERADA POR EL USUARIO
+			    }
+			  break;
+			}
+			case 2:
+			{
+			   //ELIGE LA UBICACION DE LA IMAGEN QUE SE QUIERE SELECCIONAR COMO PORTADA
+				//1) SE DECLARA EL SELECTOR DE FICHERO
+			    JFileChooser chooser = new JFileChooser();
+			    
+			    //2) SE INVOCA UNA VENTANA DEL NAVEGADOR PARA ELEGIR UNA RUTA
+			    int resultado = chooser.showOpenDialog(null);
+	
+			    //3) SE APRUEBA QUE LA SELECCION REALIZADA COINCIDA CON EL FORMATO POWER POINT
+			    if (resultado == JFileChooser.APPROVE_OPTION) {
+			        return chooser.getSelectedFile();  //DEVUELVE LA RUTA GENERADA POR EL USUARIO
+			    }
+			  break;
+			}
+			default:
+			{
+				//NO HACE NADA
+				break;
+			}
+		}
 	    return null;
 	}
 	
@@ -803,7 +850,8 @@ public class BorradorNovela implements ActionListener
 	     	}
 
 	     	//5.1) Color granate del marco y de las etiquetas (el mismo #5C0011 ya usado en este método)
-	     	String colorGranate = "5C0011";
+	     	this.colorGranate = "5C0011";
+	     	this.colorDorado= "6F700E";
 
 	     	//5.2) El documento se arma en memoria: índice (solo caso 4), una página por diapositiva y el marco
 	     	try (XWPFDocument documentoWORD = new XWPFDocument())
@@ -811,48 +859,70 @@ public class BorradorNovela implements ActionListener
 	     		//5.2.0) Cambiar el autor por defecto ("Apache POI") antes de rellenar y escribir el .docx
 	     		documentoWORD.getProperties().getCoreProperties().setCreator("Familia Wissangel Rousher");
 	     		
-	     		//5.2.1) El índice de secciones del JSON solo aparece en la extracción de la novela completa
+	     		//5.2.1) Adiciona la portada del documento con su imagen y un titulo grande para el libro
+		     		try {
+						this.portadaProyectoLibro(documentoWORD,titulo,colorGranate);
+					} catch (Exception e) {
+						// TODO Auto-generated catch block
+						e.printStackTrace();
+					}
+	     		
+	     		//5.2.2) El índice de secciones del JSON solo aparece en la extracción de la novela completa
 	     		if (selectorOpcion == 4)
 	     		{
 	     			// Primera página del Word: nombres de sección y el tramo de diapositivas que cubre cada una
 	     			this.escribirIndiceSecciones(documentoWORD, secciones, colorGranate);
 	     		}
 
-	     		//5.2.2) Recorre las diapositivas que el JSON guardó para la opción elegida en el switch
+	     		//5.2.3) Recorre las diapositivas que el JSON guardó para la opción elegida en el switch
 	     		boolean primeraPaginaDeCapitulo = true;
+	     		
+	     			//5.2.3.1) Consideraremos que las dos primeras diapositivas son solo indice de manera que no tienen contenido y se ignorarán
+	     			int detectorIndice=0;  //Se pone a cero y se recorreran dos diapositivas
 	     		// Sin lista no hay capítulos que volcar (el índice del caso 4, si tocaba, ya está escrito)
 	     		if (diapositivas != null)
 	     		{
 	     			// Cada elemento es una diapositiva del PowerPoint ya pasada al JSON
 	     			for (InformacionDiapositivas diapositiva : diapositivas)
 	     			{
-	     				// Un hueco nulo dentro de la lista no se puede pintar
-	     				if (diapositiva == null)
+	     				if(detectorIndice>1)
 	     				{
-	     					// Se pasa a la siguiente entrada del JSON
-	     					continue;
+		     				// Un hueco nulo dentro de la lista no se puede pintar
+		     				if (diapositiva == null)
+		     				{
+		     					// Se pasa a la siguiente entrada del JSON
+		     					continue;
+		     				}
+		     				// numeroDiapositiva es la posición de esa lámina dentro del PowerPoint (1, 2, 3...)
+		     				int numero = diapositiva.getNumeroDiapositiva();
+		     				// El rango del switch deja fuera cualquier diapositiva que no pidió el usuario
+		     				if (numero < diapositivaInicial || numero > diapositivaFinal)
+		     				{
+		     					// Esta lámina no entra en el documento de esta opción
+		     					continue;
+		     				}
+		     				// Hay salto de página si ya se escribió el índice o si este no es el primer capítulo
+		     				boolean saltoDePagina = (selectorOpcion == 4) || !primeraPaginaDeCapitulo;
+		     				// Zona superior (título, sección y fecha) más el cuerpo de textoCuerpo
+		     				this.escribirDiapositivaWord(documentoWORD, diapositiva, secciones, colorGranate, saltoDePagina);
+		     				// A partir de aquí cualquier otro capítulo debe empezar en una página nueva
+		     				primeraPaginaDeCapitulo = false;
 	     				}
-	     				// numeroDiapositiva es la posición de esa lámina dentro del PowerPoint (1, 2, 3...)
-	     				int numero = diapositiva.getNumeroDiapositiva();
-	     				// El rango del switch deja fuera cualquier diapositiva que no pidió el usuario
-	     				if (numero < diapositivaInicial || numero > diapositivaFinal)
+	     				else 
 	     				{
-	     					// Esta lámina no entra en el documento de esta opción
-	     					continue;
+	     					//NO HACE NADA PORQUE ES EL INDICE CON SUS DOS DIAPOSITIVAS, QUE NO SE INCLUIRÁN
 	     				}
-	     				// Hay salto de página si ya se escribió el índice o si este no es el primer capítulo
-	     				boolean saltoDePagina = (selectorOpcion == 4) || !primeraPaginaDeCapitulo;
-	     				// Zona superior (título, sección y fecha) más el cuerpo de textoCuerpo
-	     				this.escribirDiapositivaWord(documentoWORD, diapositiva, secciones, colorGranate, saltoDePagina);
-	     				// A partir de aquí cualquier otro capítulo debe empezar en una página nueva
-	     				primeraPaginaDeCapitulo = false;
+	     				detectorIndice++;  //Se incrementa el contador
 	     			}
 	     		}
-
-	     		//5.2.3) El marco se aplica al final: en OOXML las propiedades de sección tienen que ser lo último del cuerpo
+	     		
+	     		//5.2.4) El marco se aplica al final: en OOXML las propiedades de sección tienen que ser lo último del cuerpo
 	     		this.aplicarMarcoGranate(documentoWORD, colorGranate);
 
-	     		//5.2.4) Vuelca el documento ya relleno en la ruta que decidió el switch
+	     		//5.2.5) Aplicación del ENCABEZADO y PIE de página
+	     		this.encabezadoPiePagina(documentoWORD,colorGranate);
+	     		
+	     		//5.2.6) Vuelca el documento ya relleno en la ruta que decidió el switch
 	     		try (FileOutputStream salidaDocumento = new FileOutputStream(wordSalida))
 	     		{
 	     			// Escribe todos los párrafos, el índice y el marco en el .docx
@@ -864,6 +934,139 @@ public class BorradorNovela implements ActionListener
 	     	JOptionPane.showMessageDialog(null, "Documento Word generado correctamente:\n" + wordSalida.getAbsolutePath());
 	}
 
+	// Genera una portada para el libro
+	private void portadaProyectoLibro(XWPFDocument documentoWORD,String titulo,String colorGranate) throws Exception 
+	{
+    //SE SOLICITA EL FICHERO QUE SE PROCESARA DE TIPO POWER POINT
+	    File fichero = selectorURL(2);   //SE SELECCIONA EL NUMERO 1 PORQUE ES RECOGER LA RUTA DEL FICHERO POWER POINT
+	    rutaImagen=fichero.getPath();
+	    String tipoFichero = Files.probeContentType(fichero.toPath());
+	    
+	    if(rutaImagen==null || !tipoFichero.startsWith("image/"))
+	    {
+	    	//NO HACE NADA SALTA EL PASO DE LA ADICION DE LA IMAGEN EN LA PORTADA
+	    }
+	    else
+	    {
+		    //PARRAFO PARA LA IMAGEN
+		    XWPFParagraph parrafoImagen = documentoWORD.createParagraph();
+		    parrafoImagen.setAlignment(ParagraphAlignment.CENTER);
+	
+		    try (FileInputStream fis = new FileInputStream(rutaImagen)) 
+		    {
+		    	if(tipoFichero.startsWith("image/png"))
+		    	{
+		        XWPFRun imagenRun = parrafoImagen.createRun();
+		        imagenRun.addPicture(
+		                fis,XWPFDocument.PICTURE_TYPE_PNG,rutaImagen,
+		                Units.toEMU(450),
+		                Units.toEMU(650));	
+		    	}
+		    	if(tipoFichero.startsWith("image/jpeg") || tipoFichero.startsWith("image/jpg"))
+		    	{
+		        XWPFRun imagenRun = parrafoImagen.createRun();
+		        imagenRun.addPicture(
+		                fis,XWPFDocument.PICTURE_TYPE_JPEG,rutaImagen,
+		                Units.toEMU(450),
+		                Units.toEMU(650));	    		
+		    	}
+		    }
+	    }
+    //TITULO NOVELA
+	    XWPFParagraph parrafoTitulo = documentoWORD.createParagraph();
+	    parrafoTitulo.setAlignment(ParagraphAlignment.CENTER);
+
+	    XWPFRun tituloRun = parrafoTitulo.createRun();
+		// Mismo granate que el marco de página
+		tituloRun.setColor(colorGranate);
+		// Fuente en mayúsculas
+	    tituloRun.setText(titulo.toUpperCase());
+	    // Fuente en negrita
+	    tituloRun.setBold(true);
+	    // Fuente en formato CALIBRI
+	    tituloRun.setFontFamily("Rockwell Condensed");
+	    // Fuente en tamanio de 36 puntos
+	    tituloRun.setFontSize(36);
+
+    //SALTO DE PAGINA OBLIGATORIO
+	    XWPFParagraph saltoPagina = documentoWORD.createParagraph();
+	    XWPFRun runSalto = saltoPagina.createRun();
+	    runSalto.addBreak(BreakType.PAGE);
+	}
+	
+	// Proporciona al documento un encabezado y un pie de pagina para fijar derechos de pertenencia y numeración de página
+	private void encabezadoPiePagina(XWPFDocument documentoWORD,String colorGranate)
+	{
+		//1) CREA LA CABECERA DEL DOCUMENTO PARA TODO EL PROYECTO
+		XWPFHeader cabecera = documentoWORD.createHeader(HeaderFooterType.DEFAULT);
+			//CREA EL PARRAFO PARA METERLO EN EL PARRAFO
+			XWPFParagraph tituloIndice = cabecera.createParagraph();
+			// El encabezado se presenta centrado, como portadilla de la novela completa
+			tituloIndice.setAlignment(ParagraphAlignment.CENTER);
+			// La palabra del título de esta página
+			tituloIndice.createRun().setText("Historia de la familia Wissangel Rousher".toUpperCase());
+			// Destacado para que se lea como encabezado de la novela
+			tituloIndice.createRun().setBold(true);
+			// Misma familia que el resto del documento
+			tituloIndice.createRun().setFontFamily("Calibri");
+			// Tamaño de la letra de la frase
+			tituloIndice.createRun().setFontSize(14);
+		
+		//2) SE REDEFINE LA CABECERA DEL DOCUMENTO PARA SOLO LA PRIMERA PAGINA
+		cabecera = documentoWORD.createHeader(HeaderFooterType.FIRST);
+			//CREA EL PARRAFO PARA METERLO EN EL PARRAFO
+			tituloIndice = cabecera.createParagraph();
+			// El encabezado se presenta centrado, como portadilla de la novela completa
+			tituloIndice.setAlignment(ParagraphAlignment.CENTER);
+			// La palabra del título de esta página: primera pagina debe quedar vacio
+			tituloIndice.createRun().setText("");
+			// Destacado para que se lea como encabezado de la novela
+			tituloIndice.createRun().setBold(true);
+			// Misma familia que el resto del documento
+			tituloIndice.createRun().setFontFamily("Calibri");
+			// Tamaño de la letra de la frase
+			tituloIndice.createRun().setFontSize(14);
+	
+		//3) CREA EL PIE DEL DOCUMENTO PARA TODO EL PROYECTO
+		    // Crear pie de página
+		    XWPFFooter piePagina = documentoWORD.createFooter(HeaderFooterType.DEFAULT);
+
+		    // Párrafo del pie
+		    XWPFParagraph parrafoPie = piePagina.createParagraph();
+		    parrafoPie.setAlignment(ParagraphAlignment.CENTER);
+
+		    // Línea superior decorativa
+		    parrafoPie.setBorderTop(Borders.SINGLE);
+
+		    // Texto del pie
+		    XWPFRun runPie = parrafoPie.createRun();
+		    runPie.setText("Historia de la Familia Wissangel Rousher");
+		    runPie.setFontFamily("Garamond");
+		    runPie.setFontSize(14);
+		    runPie.setColor(colorGranate);
+		    runPie.setItalic(true);
+
+		    // Salto de texto dentro del mismo pie
+		    runPie.addBreak();
+
+		    // Espacio para el número de página
+		    XWPFRun runPagina = parrafoPie.createRun();
+		    runPagina.setText("Página ");
+		    runPagina.setFontFamily("Garamond");
+		    runPagina.setFontSize(12);
+
+		    // Aquí irá el campo PAGE
+		    CTSimpleField numeroPagina = parrafoPie.getCTP().addNewFldSimple();
+		    numeroPagina.setInstr("PAGE");
+		    XWPFRun deRun = parrafoPie.createRun();
+		    deRun.setText(" de ");
+		    deRun.setFontFamily("Garamond");
+		    deRun.setFontSize(12);
+		    deRun.setColor(colorGranate);
+
+		    CTSimpleField totalPaginas = parrafoPie.getCTP().addNewFldSimple();
+		    totalPaginas.setInstr("NUMPAGES");
+	}
 	// Escribe la primera página del caso 4 con las secciones guardadas en el JSON.
 	// El entero de cada sección es cuántas diapositivas contiene, no el número final:
 	// un 2 cubre las diapositivas 1 y 2; el siguiente 5 cubre las cinco siguientes (3, 4, 5, 6 y 7).
@@ -880,7 +1083,7 @@ public class BorradorNovela implements ActionListener
 		// Texto "ÍNDICE": mayúsculas, más grande y en el granate del marco
 		XWPFRun tituloRun = tituloIndice.createRun();
 		// La palabra del título de esta página
-		tituloRun.setText("ÍNDICE");
+		tituloRun.setText("ÍNDICE DE LA NOVELA");
 		// Destacado para que se lea como encabezado de la novela
 		tituloRun.setBold(true);
 		// Misma familia que el resto del documento
@@ -1037,24 +1240,24 @@ public class BorradorNovela implements ActionListener
 		// Negrita para marcarla como rótulo
 		etiquetaRun.setBold(true);
 		// Familia del documento
-		etiquetaRun.setFontFamily("Calibri");
+		etiquetaRun.setFontFamily("Algerian");
 		// Un poco mayor que el valor de la misma línea (16 frente a 13)
-		etiquetaRun.setFontSize(16);
+		etiquetaRun.setFontSize(14);
 		// Granate, el mismo color del marco
 		etiquetaRun.setColor(colorGranate);
 
 		// Run del valor, inmediatamente después de la etiqueta y en el mismo párrafo
 		XWPFRun valorRun = parrafo.createRun();
 		// Un valor nulo se escribe como cadena vacía para no romper el renglón
-		valorRun.setText(valor == null ? "" : valor);
+		valorRun.setText(valor == null ? "" : valor.toUpperCase());  		// Poner en mayúsculas los elementos asignados
 		// El valor no va en negrita: así se distingue de la etiqueta
 		valorRun.setBold(false);
 		// Familia del documento
-		valorRun.setFontFamily("Calibri");
+		valorRun.setFontFamily("Bahnschrift");
 		// Ligeramente menor que la etiqueta
-		valorRun.setFontSize(13);
+		valorRun.setFontSize(14);
 		// Negro, para que el dato se lea sobre el granate de la etiqueta
-		valorRun.setColor("000000");
+		valorRun.setColor(this.colorDorado);
 	}
 
 	// Escribe textoCuerpo bajo la cabecera, con un blanco de separación y la letra ajustada a su longitud.
@@ -1182,46 +1385,35 @@ public class BorradorNovela implements ActionListener
 	// en lugar de cortar el texto.
 	private int calcularTamanoLetraCuerpo(String textoCuerpo)
 	{
-		// Un cuerpo vacío no necesita encogerse: se deja un tamaño de lectura cómodo
-		if (textoCuerpo == null || textoCuerpo.isBlank())
-		{
-			// 12 pt cuando no hay texto que medir
-			return 12;
-		}
-		// Cuenta los saltos que ya trae el PowerPoint, porque cada uno obliga a una línea nueva
-		int saltosDeLinea = 0;
-		// Recorre el cuerpo carácter a carácter
-		for (int i = 0; i < textoCuerpo.length(); i++)
-		{
-			// Un \n (también el de un \r\n) marca el final de una línea del JSON
-			if (textoCuerpo.charAt(i) == '\n')
-			{
-				// Suma esa línea ya partida
-				saltosDeLinea++;
-			}
-		}
-		// Tamaños candidatos, del más legible al más pequeño que todavía se lee
-		int[] tamanos = {14, 12, 11, 10, 9, 8};
-		// Caracteres que caben en una línea A4 con el margen interior al marco, para cada tamaño
-		int[] caracteresPorLinea = {72, 85, 92, 100, 112, 125};
-		// Líneas útiles bajo las tres líneas de presentación y el espacio de separación, para cada tamaño
-		int[] lineasDisponibles = {30, 36, 40, 44, 50, 56};
-		// Se acepta el primer tamaño cuya estimación no se sale de la página
-		for (int i = 0; i < tamanos.length; i++)
-		{
-			// Líneas que saldrían solo por el ancho, además de las que ya imponen los saltos
-			int porAncho = (textoCuerpo.length() / caracteresPorLinea[i]) + 1;
-			// Manda el mayor de los dos: un texto con muchos saltos cortos ocupa más que su número de caracteres
-			int lineasNecesarias = Math.max(saltosDeLinea + 1, porAncho);
-			// Este tamaño cabe en el hueco que deja la cabecera
-			if (lineasNecesarias <= lineasDisponibles[i])
-			{
-				// Se usa y no se prueba un tamaño menor
-				return tamanos[i];
-			}
-		}
-		// Ningún tamaño estimado cupo: 8 pt es el suelo, y el sobrante continúa en la página siguiente
-		return 8;
+	    if (textoCuerpo == null || textoCuerpo.isBlank())
+	    {
+	        return 12;
+	    }
+	    int saltosDeLinea = 0;
+	    for (int i = 0; i < textoCuerpo.length(); i++)
+	    {
+	        if (textoCuerpo.charAt(i) == '\n')
+	        {
+	            saltosDeLinea++;
+	        }
+	    }
+	    int[] tamanos = {16, 14, 12, 11, 10, 9};
+	    int[] caracteresPorLinea ={72,85,92,100,112,125};
+
+	    // Capacidad de DOS páginas
+	    int[] lineasDisponibles = {60,72,80,88,100,112};
+
+	    for (int i = 0; i < tamanos.length; i++)
+	    {
+	        int porAncho = (textoCuerpo.length() / caracteresPorLinea[i]) + 1;
+	        int lineasNecesarias =
+	                Math.max(saltosDeLinea + 1, porAncho);
+	        if (lineasNecesarias <= lineasDisponibles[i])
+	        {
+	            return tamanos[i];
+	        }
+	    }
+	    return 8;
 	}
 
 	// Marco granate doble en todas las páginas, el mismo que ya se proponía en este método.
@@ -1258,8 +1450,8 @@ public class BorradorNovela implements ActionListener
 		CTBorder top = borders.addNewTop();
 		// Línea doble
 		top.setVal(STBorder.DOUBLE);
-		// sz va en octavos de punto: 36 equivale a 4,5 pt de grosor
-		top.setSz(BigInteger.valueOf(36));
+		// sz va en octavos de punto: 28 equivale a 3,5 pt de grosor
+		top.setSz(BigInteger.valueOf(28));
 		// Separación, en puntos, entre el borde de la hoja y la línea
 		top.setSpace(BigInteger.valueOf(24));
 		// Granate #5C0011
@@ -1270,7 +1462,7 @@ public class BorradorNovela implements ActionListener
 		// Línea doble
 		bottom.setVal(STBorder.DOUBLE);
 		// Mismo grosor que el lado superior
-		bottom.setSz(BigInteger.valueOf(36));
+		bottom.setSz(BigInteger.valueOf(28));
 		// Misma separación que el lado superior
 		bottom.setSpace(BigInteger.valueOf(24));
 		// Mismo granate
@@ -1281,7 +1473,7 @@ public class BorradorNovela implements ActionListener
 		// Línea doble
 		left.setVal(STBorder.DOUBLE);
 		// Mismo grosor
-		left.setSz(BigInteger.valueOf(36));
+		left.setSz(BigInteger.valueOf(28));
 		// Misma separación
 		left.setSpace(BigInteger.valueOf(24));
 		// Mismo granate
@@ -1292,7 +1484,7 @@ public class BorradorNovela implements ActionListener
 		// Línea doble
 		right.setVal(STBorder.DOUBLE);
 		// Mismo grosor
-		right.setSz(BigInteger.valueOf(36));
+		right.setSz(BigInteger.valueOf(28));
 		// Misma separación
 		right.setSpace(BigInteger.valueOf(24));
 		// Mismo granate
@@ -1357,49 +1549,6 @@ public class BorradorNovela implements ActionListener
 			    seccionesDoc.put(nombreSeccion,total);   //Rellena el MAP con el nombre de las secciones y el numero de las diapositivas
 			}
 		return seccionesDoc;
-	}
-}
-class DiapositivaIterante
-{
-    public int numeroDiapositiva;
-    public String textoTitulo;
-    public String textoCuerpo;
-    public String textoPie;
-    public String textoFigura;
-    
-    public DiapositivaIterante()
-    {
-    	
-    }
-	public int getNumeroDiapositiva() {
-		return numeroDiapositiva;
-	}
-	public void setNumeroDiapositiva(int numeroDiapositiva) {
-		this.numeroDiapositiva = numeroDiapositiva;
-	}
-	public String getTextoTitulo() {
-		return textoTitulo;
-	}
-	public void setTextoTitulo(String textoTitulo) {
-		this.textoTitulo = textoTitulo;
-	}
-	public String getTextoCuerpo() {
-		return textoCuerpo;
-	}
-	public void setTextoCuerpo(String textoCuerpo) {
-		this.textoCuerpo = textoCuerpo;
-	}
-	public String getTextoPie() {
-		return textoPie;
-	}
-	public void setTextoPie(String textoPie) {
-		this.textoPie = textoPie;
-	}
-	public String getTextoFigura() {
-		return textoFigura;
-	}
-	public void setTextoFigura(String textoFigura) {
-		this.textoFigura = textoFigura;
 	}
 }
 class InformacionDiapositivas
