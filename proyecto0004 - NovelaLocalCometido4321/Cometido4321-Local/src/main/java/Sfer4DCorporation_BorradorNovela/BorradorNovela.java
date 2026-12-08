@@ -943,9 +943,14 @@ public class BorradorNovela implements ActionListener
 	     		{
 	     			// Escribe todos los párrafos, el índice y el marco en el .docx
 	     			documentoWORD.write(salidaDocumento);
+	     			
+	     			
+	     			//////////////////////////////////////////////////
+	     			//LLAMADA A LA OTRA CLASE PARA NOVELA DEFINITIVA//
+	     			//////////////////////////////////////////////////
+	     			
 	     		}
 	     	}
-
 	     	//5.3) Aviso de que el Word de esta opción ya está escrito en disco
 	     	JOptionPane.showMessageDialog(null, "Documento Word generado correctamente:\n" + wordSalida.getAbsolutePath());
 	}
