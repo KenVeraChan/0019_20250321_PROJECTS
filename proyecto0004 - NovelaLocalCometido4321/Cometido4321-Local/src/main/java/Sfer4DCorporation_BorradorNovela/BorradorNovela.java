@@ -5,7 +5,6 @@ import java.awt.Component;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.awt.geom.Rectangle2D;
 
 import java.io.File;               //Manejan las rutas de archivo y la escritura
 import java.io.FileInputStream;    //En disco (recuerda envolver el bloque en un try-catch 
@@ -37,10 +36,12 @@ import javax.swing.SpinnerNumberModel;
 
 import org.apache.poi.openxml4j.util.ZipSecureFile;
 import org.apache.poi.sl.usermodel.Placeholder;
+import org.apache.poi.sl.usermodel.ShapeType;
 import org.apache.poi.util.IOUtils;
 import org.apache.poi.util.Units;
 import org.apache.poi.wp.usermodel.HeaderFooterType;
 import org.apache.poi.xslf.usermodel.XMLSlideShow;
+import org.apache.poi.xslf.usermodel.XSLFAutoShape;
 import org.apache.poi.xslf.usermodel.XSLFNotes;
 import org.apache.poi.xslf.usermodel.XSLFShape;
 import org.apache.poi.xslf.usermodel.XSLFSlide;
@@ -69,14 +70,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;   //Lee el archivo ficheroJS
 public class BorradorNovela implements ActionListener
 {
     //0) DECLARACION DE TITULOS DE GRUPOS BOTONERAS Y SNIPPER SELECTOR DE DIAPOSITIVA
-	    //0.1) BORRADOR UNA PAGINA y BORRADOR VARIAS PAGINAS
-			private JLabel nombreSector,novelaCompletaBorrador;
-		    private JButton aceptar,volver;
-		    private JSpinner selectorPagina, selectorPagina2;
-		    private String titulo="COMETIDO 4321";
-		    private String rutaImagen="";
-	     	private String colorGranate = "5C0011";
-	     	private String colorDorado= "929302";
+	  //0.1) BORRADOR UNA PAGINA y BORRADOR VARIAS PAGINAS
+		private JLabel nombreSector,novelaCompletaBorrador;
+		private JButton aceptar,volver;
+		private JSpinner selectorPagina, selectorPagina2;
+		private String titulo="COMETIDO 4321";
+		private String rutaImagen="";
+	    private String colorGranate = "5C0011";
+	    private String colorDorado= "6F700E";
+	    private int tamanioFuenteCompartido=0;
 
     //1) DECLARACION DEL JPANEL TABLERO
     private JPanel PanelHallNovela;
@@ -265,7 +267,6 @@ public class BorradorNovela implements ActionListener
 	{
 		return this.semaforoBorrador;
 	}
-	
 	public void setSemaforoBorrador(int semaforoBorrador)
 	{
 		this.semaforoBorrador=semaforoBorrador;
@@ -294,6 +295,15 @@ public class BorradorNovela implements ActionListener
     {
     	this.diapositivaFinal=diapositivaFinal;
     }
+    //Tamanio fuente que se compartirá con el texto cuerpo y la que se expondrá con el resumen clave
+	public int getTamanioFuenteCompartido()
+	{
+		return this.tamanioFuenteCompartido;
+	}
+	public void setTamanioFuenteCompartido(int tamanioFuenteCompartido)
+	{
+		this.tamanioFuenteCompartido=tamanioFuenteCompartido;
+	}
 	
 	public void desactivarInterfazBorradorNovela(int selector)
 	{
@@ -413,7 +423,6 @@ public class BorradorNovela implements ActionListener
 	    	IOUtils.setByteArrayMaxOverride(500000000);
 	    
 	    //4) SE PROCEDE CON LA EXTRACCION DE LA INFORMACION
-	    	
 	    	List<InformacionDiapositivas> diapositivas = null;  //DECLARACION DE LA COLECCION QUE ALMACENARA LOS DATOS
 	    	
 	    try (FileInputStream fis = new FileInputStream(fichero);
@@ -458,32 +467,20 @@ public class BorradorNovela implements ActionListener
 
 		            for (XSLFShape shape : slide.getShapes())
 		            {
-		                Rectangle2D area = shape.getAnchor();
-		                if (!(shape instanceof XSLFTextShape textShape))
-		                {
-		                    continue;
-		                }
+		                if (!(shape instanceof XSLFTextShape textShape)){continue;}
 		                Placeholder tipo = textShape.getTextType();
-		                // Ignorar títulos principales de PowerPoint
-		                if (tipo == Placeholder.TITLE || tipo == Placeholder.CENTERED_TITLE)
-		                {
-		                    continue;
-		                }
-		                String texto = textShape.getText();
-		                if (texto == null || texto.isBlank())
-		                {
-		                    continue;
-		                }
 
-		                // Detecta una única figura manual situada en la esquina superior derecha.
-		                if (!figuraDetectada && area.getX() > 600 && area.getY() < 150)
+		                if (tipo == Placeholder.TITLE || tipo == Placeholder.CENTERED_TITLE){continue;}
+		                String texto = textShape.getText();
+		                if (texto == null || texto.isBlank()){continue;}
+
+		                if (!figuraDetectada && shape instanceof XSLFAutoShape autoShape && autoShape.getShapeType() == ShapeType.VERTICAL_SCROLL)
 		                {
 		                    comentario = texto.trim();
 		                    figuraDetectada = true;
 		                    continue;
 		                }
-		                // Todo lo que no sea la figura pasa al cuerpo
-		                cuerpo.append(texto.trim()).append("\n\n\n\n");
+		                cuerpo.append(texto.trim()).append("\n\n");
 		            }
 		            //4.4 TEXTO DE LAS NOTAS
 		            String notasTexto = "";
@@ -1216,8 +1213,10 @@ public class BorradorNovela implements ActionListener
 		this.escribirLineaPresentacion(documentoWORD, "SECCIÓN CAPÍTULO: ", nombreSeccion, colorGranate, false);
 		// Tercer renglón, todavía dentro de la zona superior
 		this.escribirLineaPresentacion(documentoWORD, "FECHA CAPÍTULO: ", fecha, colorGranate, false);
-		// Cuerpo, separado de la fecha y con un tamaño de letra que procura caber en el resto de la página
+		// Cuarto renglón con epsacio es el Cuerpo, separado de la fecha y con un tamaño de letra que procura caber en el resto de la página
 		this.escribirCuerpoDiapositiva(documentoWORD, diapositiva.getTextoCuerpo());
+		// Quinto renglón con espacio para presentar la continuación con el resumen clave de la diapositiva
+		this.escribirLineaPresentacion(documentoWORD, "RESUMEN CLAVE: ", diapositiva.getTextoFigura(), colorGranate, false);
 	}
 
 	// Un renglón de la zona superior: etiqueta en mayúsculas, granate y algo mayor, y el valor a continuación.
@@ -1233,12 +1232,12 @@ public class BorradorNovela implements ActionListener
 		parrafo.setSpacingBefore(0);
 		parrafo.setSpacingAfter(60);
 
-		// Run de la etiqueta (TÍTULO CAPÍTULO, SECCIÓN CAPÍTULO o FECHA CAPÍTULO)
+		// Run de la etiqueta (TÍTULO CAPÍTULO, SECCIÓN CAPÍTULO, FECHA CAPÍTULO o RESUMEN CLAVE)
 		XWPFRun etiquetaRun = parrafo.createRun();
 		// La etiqueta ya llega en mayúsculas; el espacio final la separa del valor
 		etiquetaRun.setText(etiqueta);
 		// Negrita para marcarla como rótulo
-		etiquetaRun.setBold(true);
+		etiquetaRun.setBold(false);
 		// Familia del documento
 		etiquetaRun.setFontFamily("Algerian");
 		// Un poco mayor que el valor de la misma línea (16 frente a 13)
@@ -1246,20 +1245,41 @@ public class BorradorNovela implements ActionListener
 		// Granate, el mismo color del marco
 		etiquetaRun.setColor(colorGranate);
 
-		// Run del valor, inmediatamente después de la etiqueta y en el mismo párrafo
-		XWPFRun valorRun = parrafo.createRun();
-		// Un valor nulo se escribe como cadena vacía para no romper el renglón
-		valorRun.setText(valor == null ? "" : valor.toUpperCase());  		// Poner en mayúsculas los elementos asignados
-		// El valor no va en negrita: así se distingue de la etiqueta
-		valorRun.setBold(false);
-		// Familia del documento
-		valorRun.setFontFamily("Bahnschrift");
-		// Ligeramente menor que la etiqueta
-		valorRun.setFontSize(14);
-		// Negro, para que el dato se lea sobre el granate de la etiqueta
-		valorRun.setColor(this.colorDorado);
+			if(etiqueta.equals("RESUMEN CLAVE: "))  //En el caso de que se trata de resumen clave
+			{
+				// Primer salto de línea dentro del mismo párrafo y de la misma página mientras quepa
+				etiquetaRun.addBreak();
+				// Segundo salto de línea dentro del mismo párrafo y de la misma página mientras quepa
+				etiquetaRun.addBreak();
+				// Run del valor, inmediatamente después de la etiqueta y en el mismo párrafo
+				XWPFRun valorRun = parrafo.createRun();
+				// Un valor nulo se escribe como cadena vacía para no romper el renglón
+				valorRun.setText(valor == null ? "" : valor);  		// Poner en mayúsculas los elementos asignados
+				// El valor no va en negrita: así se distingue de la etiqueta
+				valorRun.setBold(false);
+				// Familia del documento
+				valorRun.setFontFamily("Calibri");
+				// Calcula el tamanio de la fuente segun como haya sido el tamnio del texto del cuepo
+				valorRun.setFontSize(this.getTamanioFuenteCompartido());
+				// Negro, para que el dato se lea sobre el granate de la etiqueta
+				valorRun.setColor("000000");
+			}
+			else
+			{
+				// Run del valor, inmediatamente después de la etiqueta y en el mismo párrafo
+				XWPFRun valorRun = parrafo.createRun();
+				// Un valor nulo se escribe como cadena vacía para no romper el renglón
+				valorRun.setText(valor == null ? "" : valor.toUpperCase());  		// Poner en mayúsculas los elementos asignados
+				// El valor no va en negrita: así se distingue de la etiqueta
+				valorRun.setBold(false);
+				// Familia del documento
+				valorRun.setFontFamily("Bahnschrift");
+				// Ligeramente menor que la etiqueta
+				valorRun.setFontSize(14);
+				// Dorado, para que el dato se lea sobre el granate de la etiqueta
+				valorRun.setColor(this.colorDorado);
+			}
 	}
-
 	// Escribe textoCuerpo bajo la cabecera, con un blanco de separación y la letra ajustada a su longitud.
 	private void escribirCuerpoDiapositiva(XWPFDocument documentoWORD, String textoCuerpo)
 	{
@@ -1276,6 +1296,7 @@ public class BorradorNovela implements ActionListener
 
 		// Tamaño en puntos según cuántas líneas ocupará este textoCuerpo en una página A4
 		int tamano = this.calcularTamanoLetraCuerpo(textoCuerpo);
+	    	this.setTamanioFuenteCompartido(tamano);  //Se guardara el valor del tamanio de la fuente del texto cuerpo
 		// Null se trata como texto vacío: la página conserva la cabecera y no revienta el run
 		String texto = textoCuerpo == null ? "" : textoCuerpo;
 		// \\R parte por cualquier salto de línea; el -1 conserva el último tramo aunque esté vacío
