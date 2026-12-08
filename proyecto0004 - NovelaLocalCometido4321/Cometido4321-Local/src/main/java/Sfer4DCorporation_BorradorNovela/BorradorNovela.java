@@ -205,6 +205,7 @@ public class BorradorNovela implements ActionListener
 		// TODO Auto-generated method stub
 		if(e.getSource()==aceptar)
 		{
+			this.aceptar.setEnabled(false);   //DESHABILITAR EL BOTÓN DE ACEPTAR HASTA HABER ACCIONADO EL BOTON DE VOLVER
 			switch(this.getSemaforoBorrador())
 			{
 				case 1,2:
@@ -246,6 +247,7 @@ public class BorradorNovela implements ActionListener
 		}
 		if(e.getSource()==volver)
 		{
+			this.aceptar.setEnabled(true);   //HABILITANDO EL BOTÓN DE ACEPTAR HASTA TRAS ACCIONAR EL BOTON DE VOLVER
 			switch(this.getSemaforoBorrador())
 			{
 				case 1:{this.desactivarInterfazBorradorNovela(1);break;}
@@ -397,7 +399,6 @@ public class BorradorNovela implements ActionListener
 	}
 	
 	//BLOQUE A: FICHERO JSON
-	
 	public void informacionExtraida(int numInicial,int numFinal,int selectorOpcion) 
 	{
 		//0) ALMACENAJE DE LAS VARIABLES DE LA DIAPOSITIVA INICIAL, FINAL Y FICHERO CREADO
@@ -610,15 +611,14 @@ public class BorradorNovela implements ActionListener
 		}
 	    return null;
 	}
-	
-	//METODO PARA CREAR, EDITAR, ACTUALIZAR Y GUARDAR LA INFORMACION EN UN FICHERO JSON
+	//METODO PARA CREAR
 	public void crearJSON(File fichero) throws IOException
 	{
 		// CREACION FICHERO JSON
 		apuntador=new FileWriter(fichero.getParent().toString()+File.separator +"ficheroJSON.json");
 		apuntador.write("{\"diapositivas\":[");
 	}
-
+	//METODO PARA EDITAR, ACTUALIZAR Y GUARDAR LA INFORMACION EN UN FICHERO JSON
 	public void escribirJSON(InformacionDiapositivas diapositiva,boolean ultimaDiapositiva) throws IOException 
 	{
 	    apuntador.write(mapper.writeValueAsString(diapositiva));
@@ -627,12 +627,14 @@ public class BorradorNovela implements ActionListener
 	        apuntador.write(",\n");
 	    }
 	}
-
+	//METODO PARA CERRAR EL FICHERO JSON
 	public void cerrarJSON() throws IOException
 	{
 		apuntador.write("]}");
 		apuntador.close();
 	}
+	
+	//METODO PARA MOSTRAR EL TRATAMIENTO DE LA MEMORIA INTERNA Y LA RAM
 	private void mostrarRAM(String mensaje,int sincronizado)
 	{
 		JPanel panelMensajes=this.getPanelHallNovela();
@@ -806,24 +808,44 @@ public class BorradorNovela implements ActionListener
 	     //4.1)CREACION DEL FICHERO DE WORD
 	     	File wordSalida = null;  //SE INICIA LA VARIABLE FICHERO FILE
 	     //4.2) NOMBRAMIENTO DEL FICHERO DE WORD
+ 			//4.2.1) Consideraremos que las dos primeras diapositivas son solo indice de manera que no tienen contenido y se ignorarán
+	     	int detectorIndice=0;  //Se pone a cero y se recorreran dos diapositivas
 		     switch(selectorOpcion)
 		     {
 		     	case 1:
 		     	{
 		     		//ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN
 		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositiva "+diapositivaInicial+".docx");		
+		     		detectorIndice=2;   //Al ser solo una diapositiva se extrae directamente porque el indice tiene 2 diapositivas vacias, contándose 0 y 1 previamente
 		     		break;
 		     	}
 		     	case 2:
 		     	{
 			    	//ATENCION, COMO SON VARIAS DIAPOSITIVAS, EL VALOR INICIAL ES 1 Y EL FINAL ES EL ELEGIDO
 		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+".docx");		
+		     		detectorIndice=0;  //Al ser varias diapositivas comenzando desde la primera del power point se comenzara a contar desde 0 y 1, vacias
 		     		break;
 		     	}
 		     	case 3:
 		     	{
 			        //ATENCION, COMO ES UN INTERVALO DE PAGINAS SE TENDRAN UN VALOR INICIAL Y FINAL
 		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+".docx");		
+		     		//ESTUDIO DE CASOS POSIBLES ELEGIDOS POR EL USUARIO
+			     		if(diapositivaInicial==1 && diapositivaFinal==2)
+			     		{
+			     			//CASO 1: EL USUARIO ELIGE DIAPOSITIVAS ENTRE LA 1 Y LA 2 ---> NO SE IMPRIMRA NADA
+			     			detectorIndice=0;  //se pondra a 0 para inicar el contaje desde 0 aunque no salga nada
+			     		}
+			     		if(diapositivaInicial==2 && diapositivaFinal==3)
+			     		{
+			     			//CASO 2: EL USUARIO ELIGE DIAPOSITIVAS ENTRE LA 2 Y LA 3 ---> SE IMPRIMIRA UNA PAGINA, LA PRIMERA CORRESPONDIENTE A LA DIAPOSITIVA 3
+			     			detectorIndice=1;  //se pondra a 0 para inicar el contaje desde 0 aunque no salga nada
+			     		}
+			     		if(diapositivaInicial>2)
+			     		{
+			     			//CASO 2: EL USUARIO ELIGE DIAPOSITIVAS ENTRE LA 3 Y LA ULTIMA ELEGIDA ---> SE IMPRIMIRA VARIAS PAGINAS DESDE LA PRIMERA CORRESPONDIENTE A LA DIAPOSITIVA 3
+			     			detectorIndice=2;  //se pondra a 2 para inicar el contaje desde 2 hasta la ultima elegida, sin el indice
+			     		}
 		     		break;
 		     	}
 		     	case 4:
@@ -831,6 +853,7 @@ public class BorradorNovela implements ActionListener
 		     		//ATENCION, EXTRACCION DE LA NOVELA COMPLETA
 		     		//Sólo en este caso el Word llevará, como primera página, el índice de secciones del JSON
 		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+".docx");		
+		     		detectorIndice=0;  //Al ser todas las diapositivas comenzando desde la primera del power point se comenzara a contar desde 0 y 1, vacias
 		     		break;
 		     	}
 		     	default:
@@ -845,7 +868,6 @@ public class BorradorNovela implements ActionListener
 	     		// No existe un .docx que rellenar para un selector desconocido
 	     		return;
 	     	}
-
 	     	//5.1) Color granate del marco y de las etiquetas (el mismo #5C0011 ya usado en este método)
 	     	this.colorGranate = "5C0011";
 	     	this.colorDorado= "6F700E";
@@ -873,9 +895,6 @@ public class BorradorNovela implements ActionListener
 
 	     		//5.2.3) Recorre las diapositivas que el JSON guardó para la opción elegida en el switch
 	     		boolean primeraPaginaDeCapitulo = true;
-	     		
-	     			//5.2.3.1) Consideraremos que las dos primeras diapositivas son solo indice de manera que no tienen contenido y se ignorarán
-	     			int detectorIndice=0;  //Se pone a cero y se recorreran dos diapositivas
 	     		// Sin lista no hay capítulos que volcar (el índice del caso 4, si tocaba, ya está escrito)
 	     		if (diapositivas != null)
 	     		{
@@ -930,8 +949,7 @@ public class BorradorNovela implements ActionListener
 	     	//5.3) Aviso de que el Word de esta opción ya está escrito en disco
 	     	JOptionPane.showMessageDialog(null, "Documento Word generado correctamente:\n" + wordSalida.getAbsolutePath());
 	}
-
-	// Genera una portada para el libro
+	//METODO PARA GENERAR LA PORTADA DEL FICHERO WORD
 	private void portadaProyectoLibro(XWPFDocument documentoWORD,String titulo,String colorGranate) throws Exception 
 	{
     //SE SOLICITA EL FICHERO QUE SE PROCESARA DE TIPO POWER POINT
@@ -990,8 +1008,7 @@ public class BorradorNovela implements ActionListener
 	    XWPFRun runSalto = saltoPagina.createRun();
 	    runSalto.addBreak(BreakType.PAGE);
 	}
-	
-	// Proporciona al documento un encabezado y un pie de pagina para fijar derechos de pertenencia y numeración de página
+	//METODO PARA PROOPORCIONAR ENCABEZADO Y PIE DE PAGINA DEL DOCUMENTO WORD
 	private void encabezadoPiePagina(XWPFDocument documentoWORD,String colorGranate)
 	{
 		//1) CREA LA CABECERA DEL DOCUMENTO PARA TODO EL PROYECTO
@@ -1067,7 +1084,7 @@ public class BorradorNovela implements ActionListener
 	// Escribe la primera página del caso 4 con las secciones guardadas en el JSON.
 	// El entero de cada sección es cuántas diapositivas contiene, no el número final:
 	// un 2 cubre las diapositivas 1 y 2; el siguiente 5 cubre las cinco siguientes (3, 4, 5, 6 y 7).
-	
+	//METODO PARA CREAR EL ÍNDICE DEL DOCUMENTO WORD
 	private void escribirIndiceSecciones(XWPFDocument documentoWORD, Map<String, Integer> secciones, String colorGranate)
 	{
 		// Párrafo del título de la página de índice
@@ -1196,8 +1213,7 @@ public class BorradorNovela implements ActionListener
 			}
 		}
 	}
-
-	// Pinta una diapositiva en su propia página: tres renglones de presentación y, debajo, textoCuerpo.
+	//METODO PARA ESCRIBIR EN EL DOCUMENTO WORD: Pinta una diapositiva en su propia página: tres renglones de presentación y, debajo, textoCuerpo.
 	private void escribirDiapositivaWord(XWPFDocument documentoWORD, InformacionDiapositivas diapositiva, Map<String, Integer> secciones, String colorGranate, boolean saltoDePagina)
 	{
 		// Título del capítulo pasado a minúsculas, en una sola línea
@@ -1218,8 +1234,7 @@ public class BorradorNovela implements ActionListener
 		// Quinto renglón con espacio para presentar la continuación con el resumen clave de la diapositiva
 		this.escribirLineaPresentacion(documentoWORD, "RESUMEN CLAVE: ", diapositiva.getTextoFigura(), colorGranate, false);
 	}
-
-	// Un renglón de la zona superior: etiqueta en mayúsculas, granate y algo mayor, y el valor a continuación.
+	//METODO PARA LAS LINEAS DE PRESENTACION: Un renglón de la zona superior: etiqueta en mayúsculas, granate y algo mayor, y el valor a continuación.
 	private void escribirLineaPresentacion(XWPFDocument documentoWORD, String etiqueta, String valor, String colorGranate, boolean saltoDePagina)
 	{
 		// Párrafo único: etiqueta y valor comparten la misma línea y solo saltan de renglón si no caben
@@ -1280,7 +1295,7 @@ public class BorradorNovela implements ActionListener
 				valorRun.setColor(this.colorDorado);
 			}
 	}
-	// Escribe textoCuerpo bajo la cabecera, con un blanco de separación y la letra ajustada a su longitud.
+	//METODO PARA ESCRIBIR EL DOCUMENTO WORD TEXTO CUERPO
 	private void escribirCuerpoDiapositiva(XWPFDocument documentoWORD, String textoCuerpo)
 	{
 		// Párrafo que ocupa el resto de la página por debajo de la zona superior
@@ -1330,8 +1345,7 @@ public class BorradorNovela implements ActionListener
 			posicionTexto++;
 		}
 	}
-
-	// Pasa el título del capítulo a minúsculas y a una sola línea, para ir junto a TÍTULO CAPÍTULO.
+	//METODO PARA PONER EL TITULO EN MINUSCULAS: Pasa el título del capítulo a minúsculas y a una sola línea, para ir junto a TÍTULO CAPÍTULO.
 	private String tituloCapituloEnMinuscula(String textoTitulo)
 	{
 		// Sin título, el renglón muestra solo la etiqueta
