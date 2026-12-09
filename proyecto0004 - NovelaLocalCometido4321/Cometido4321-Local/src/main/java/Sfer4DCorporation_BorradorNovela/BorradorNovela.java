@@ -248,13 +248,7 @@ public class BorradorNovela implements ActionListener
 		if(e.getSource()==volver)
 		{
 			this.aceptar.setEnabled(true);   //HABILITANDO EL BOTÓN DE ACEPTAR HASTA TRAS ACCIONAR EL BOTON DE VOLVER
-			switch(this.getSemaforoBorrador())
-			{
-				case 1:{this.desactivarInterfazBorradorNovela(1);break;}
-				case 2:{this.desactivarInterfazBorradorNovela(2);break;}
-				case 3:{this.desactivarInterfazBorradorNovela(3);break;}
-				case 4:{this.desactivarInterfazBorradorNovela(4);break;}
-			}
+			   this.desactivarInterfazBorradorNovela();  //Para los cuatro casos es igual la desactivacion por eso se redujo aun solo metodo invocado
 			for(Component c : PanelHallNovela.getComponents())
 			{
 			    if(c instanceof JButton)
@@ -307,42 +301,31 @@ public class BorradorNovela implements ActionListener
 		this.tamanioFuenteCompartido=tamanioFuenteCompartido;
 	}
 	
-	public void desactivarInterfazBorradorNovela(int selector)
+	public void desactivarInterfazBorradorNovela()
 	{
-		switch(selector)
-		{
-			case 1,2,3,4:
-			{
-			    //1) DESACTIVACION DE BOTONES DEL SUBMENU BORRADOR UNA PAGINA
-			    this.nombreSector.setVisible(false);
-			    
-			    //2) DECLARACION DE SNIPPER SELECTOR DE DIAPOSITIVA
-			    this.selectorPagina.setVisible(false);
-			    this.selectorPagina2.setVisible(false);
+	    //1) DESACTIVACION DE BOTONES DEL SUBMENU BORRADOR UNA PAGINA
+	    this.nombreSector.setVisible(false);
+	    
+	    //2) DECLARACION DE SNIPPER SELECTOR DE DIAPOSITIVA
+	    this.selectorPagina.setVisible(false);
+		this.selectorPagina2.setVisible(false);
    
-			    //3) DECLARACION DE BOTONES IMPLICADOS
-			    this.aceptar.setVisible(false);
-			    this.volver.setVisible(false);
-			    this.novelaCompletaBorrador.setVisible(false);
-			    
-			    //4) DECLARACION DE JLABELS QUE SE DESACTIVARAON
-				for(Component componente : this.getPanelHallNovela().getComponents())
-				{
-				    if(componente instanceof JLabel)
-				    {
-				        JLabel lbl = (JLabel) componente;
-				        if("estudioRAM".equals(lbl.getName()))
-				        {
-				            lbl.setVisible(false);
-				        }
-				    }
-				}
-			break;
-			}
-			default:
-			{
-				break;
-			}
+		//3) DECLARACION DE BOTONES IMPLICADOS
+	    this.aceptar.setVisible(false);
+	    this.volver.setVisible(false);
+	    this.novelaCompletaBorrador.setVisible(false);
+	    
+	    //4) DECLARACION DE JLABELS QUE SE DESACTIVARAON
+		for(Component componente : this.getPanelHallNovela().getComponents())
+		{
+		    if(componente instanceof JLabel)
+		    {
+		        JLabel lbl = (JLabel) componente;
+		        if("estudioRAM".equals(lbl.getName()))
+		        {
+		            lbl.setVisible(false);
+		        }
+		    }
 		}
 	}
 	public void activarInterfazBorradorNovela(int selector)
