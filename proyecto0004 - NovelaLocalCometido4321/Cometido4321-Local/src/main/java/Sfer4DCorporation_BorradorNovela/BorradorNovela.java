@@ -66,6 +66,7 @@ import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTBorder;
 
 import com.fasterxml.jackson.databind.ObjectMapper;   //Lee el archivo ficheroJSON.json y lo transforma en tu array Diapositiva[]
 
+//ATENCION: todas las clases y métodos empleados en el BORRADOR de la novela se han implatado en este mismo fichero
 
 public class BorradorNovela implements ActionListener
 {

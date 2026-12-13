@@ -60,7 +60,7 @@ class PanelHallNovela extends JPanel implements ActionListener, Serializable
     
     //3) DECLARACION DE LAS INTERFACES SECUNDARIAS DE LOS MENUS SECUNDARIOS PARA TRATAR VISIBILIDAD INTERFACES
     private BorradorNovela paginaBorrador;
-    private DisenioNovelaUnaPagina disenio;
+    private DisenioNovelaFinal disenio;
     
 	public PanelHallNovela(String ruta,int transparencia,JFrame tableroBase)
 	{
@@ -213,39 +213,48 @@ class PanelHallNovela extends JPanel implements ActionListener, Serializable
 		// 4) Accionamiento de BORRADOR sacar NOVELA COMPLETA
 		if(e.getSource()==borradorPaginasCompletas)
 		{
-		//4) Accionamiento de BORRAR sacar NOVELA COMPLETA
-		this.habilitadorMenu(false);  //DESHABILITA EL MENU PRINCIPAL HASTA TERMINAR EL PROCESO
-		this.paginaBorrador= new BorradorNovela(this,4);
-		this.paginaBorrador.desactivarInterfazBorradorNovela();
-        this.paginaBorrador.activarInterfazBorradorNovela(4);  //Con numero 4 para identificar BORRADOR NOVELA COMPLETA
+		//4) Accionamiento de BORRADOR sacar NOVELA COMPLETA
+			this.habilitadorMenu(false);  //DESHABILITA EL MENU PRINCIPAL HASTA TERMINAR EL PROCESO
+			this.paginaBorrador= new BorradorNovela(this,4);
+			this.paginaBorrador.desactivarInterfazBorradorNovela();
+        	this.paginaBorrador.activarInterfazBorradorNovela(4);  //Con numero 4 para identificar BORRADOR NOVELA COMPLETA
 		}
 		// 5) Accionamiento de NOVELA sacar UNA SOLA PÁGINA
 		if(e.getSource()==novelaUnaPagina)
 		{
-			this.disenio= new DisenioNovelaUnaPagina();
-			this.disenio.selectorDisenio(1);
-			//JOptionPane.showMessageDialog(null,"SE ACCIONÓ NOVELA A UNA SOLA PAGINA",
-	        //        "NOVELA COMETIDO 4321",
-	        //        JOptionPane.INFORMATION_MESSAGE);
+		//5) Accionamiento de DISENIO sacar UNA SOLA PÁGINA
+			this.habilitadorMenu(false);  //DESHABILITA EL MENU PRINCIPAL HASTA TERMINAR EL PROCESO
+			this.setDisenio(new DisenioNovelaFinal(this,1));
 		}
 		// 6) Accionamiento de INTERVALO DE VARIAS PAGINAS
 		if(e.getSource()==novelaIntervaloPaginas)
 		{
-			this.disenio= new DisenioNovelaUnaPagina();
-			this.disenio.selectorDisenio(2);
+		//6) Accionamiento de DISENIO sacar INTERVALO PÁGINAS
+			this.habilitadorMenu(false);  //DESHABILITA EL MENU PRINCIPAL HASTA TERMINAR EL PROCESO
+			this.setDisenio(new DisenioNovelaFinal(this,2));
 		}
 		// 7) Accionamiento de NOVELA COMPLETA
 		if(e.getSource()==novelaCompleta)
 		{
-			this.disenio= new DisenioNovelaUnaPagina();
-			this.disenio.selectorDisenio(3);
+		//7) Accionamiento de DISENIO sacar NOVELA COMPLETA
+			this.habilitadorMenu(false);  //DESHABILITA EL MENU PRINCIPAL HASTA TERMINAR EL PROCESO
+			this.setDisenio(new DisenioNovelaFinal(this,3));
 		}
 		// 8) Accionamiento de CRONOLOGIA DE LA NOVELA
 		if(e.getSource()==cronologia)
 		{
-			this.disenio= new DisenioNovelaUnaPagina();
-			this.disenio.selectorDisenio(4);
+		//8) Accionamiento de DISENIO sacar CRONOLOGIA
+			this.habilitadorMenu(false);  //DESHABILITA EL MENU PRINCIPAL HASTA TERMINAR EL PROCESO
+			this.setDisenio(new DisenioNovelaFinal(this,4));
 		}
+	}
+	public DisenioNovelaFinal getDisenio() 
+	{
+		return disenio;
+	}
+	public void setDisenio(DisenioNovelaFinal disenio) 
+	{
+		this.disenio = disenio;
 	}
 }
 
