@@ -22,6 +22,7 @@ public class FaseDosActivadoresMenus {
 			JButton aceptar, 
 			JButton volver,
 			JLabel novelaCompletaDisenio,
+			JLabel novelaCronologiaDisenio,
 			JPanel PanelHallNovela
 			)
 	{
@@ -36,6 +37,7 @@ public class FaseDosActivadoresMenus {
 	    aceptar.setVisible(false);
 	    volver.setVisible(false);
 	    novelaCompletaDisenio.setVisible(false);
+	    novelaCronologiaDisenio.setVisible(false);
 	    
 	    //4) DECLARACION DE JLABELS QUE SE DESACTIVARAON
 		for(Component componente : PanelHallNovela.getComponents())
@@ -58,6 +60,7 @@ public class FaseDosActivadoresMenus {
 		JButton aceptar, 
 		JButton volver,
 		JLabel novelaCompletaDisenio,
+		JLabel novelaCronologiaDisenio,
 		JPanel PanelHallNovela
 		)
 	{
@@ -81,6 +84,7 @@ public class FaseDosActivadoresMenus {
 			    //DECLARACION DE SNIPPER SELECTOR DE DIAPOSITIVA
 				selectorPagina.setVisible(true);
 				novelaCompletaDisenio.setVisible(false);
+				novelaCronologiaDisenio.setVisible(false);
 				break;
 			}
 			case 2:
@@ -94,6 +98,7 @@ public class FaseDosActivadoresMenus {
 		    	selectorPagina.setVisible(true);
 			    selectorPagina2.setVisible(true);
 				novelaCompletaDisenio.setVisible(false);
+				novelaCronologiaDisenio.setVisible(false);
 				break;
 			}
 			case 3:
@@ -102,6 +107,7 @@ public class FaseDosActivadoresMenus {
 		    	selectorPagina.setVisible(false);
 			    selectorPagina2.setVisible(false);
 				novelaCompletaDisenio.setVisible(true);
+				novelaCronologiaDisenio.setVisible(false);
 				break;
 			}
 			case 4:
@@ -110,6 +116,7 @@ public class FaseDosActivadoresMenus {
 		    	selectorPagina.setVisible(false);
 			    selectorPagina2.setVisible(false);
 				novelaCompletaDisenio.setVisible(false);
+				novelaCronologiaDisenio.setVisible(true);
 				break;
 			}
 			default:

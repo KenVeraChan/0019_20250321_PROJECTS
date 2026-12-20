@@ -19,7 +19,7 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
-import Sfer4DCorporation_BorradorNovela.*;   //IMPORTACIONES DE PAQUETES PROPIOS DE JAVA
+import Sfer4DCorporation_BorradorNovela.*;   //IMPORTACIONES DE PAQUETES PROPIOS DEL PROYECTO
 import Sfer4DCorporation_DisenioNovela.*;
 
 class MenuOpciones 

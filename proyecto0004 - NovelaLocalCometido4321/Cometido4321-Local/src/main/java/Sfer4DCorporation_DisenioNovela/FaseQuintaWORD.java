@@ -43,6 +43,8 @@ import org.openxmlformats.schemas.wordprocessingml.x2006.main.STStyleType;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import Sfer4DCorporation_CronologiaNovela.*;
+
 public class FaseQuintaWORD 
 {
 	//DECALRACION DE LAS VARIABLES QUE SE USARAN EN LA CREACION DEL FICHERO WORD
@@ -61,6 +63,9 @@ public class FaseQuintaWORD
 	//BLOQUE B: FICHERO WORD
 	public void crearFicheroWord(File fichero, int selectorOpcion, int diapositivaInicial, int diapositivaFinal) throws IOException
 	{
+	  //0) ALMACENAJE DEL FICHERO DOCUMENTO JSON
+		setDocumento(documento);
+		
 	  //1) RECEPCION DEL FICHERO JSON PARA PREPARARLO	
 		File jsonSalida = new File(fichero.getParent() + File.separator + "ficheroJSON.json");  //SE CREA EL FICHERO JSON		
 
@@ -81,18 +86,19 @@ public class FaseQuintaWORD
 		     {
 		     	case 1:
 		     	{
-		     		//ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN
+		     		//ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN: UNA SOLA PAGINA
 		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositiva "+diapositivaInicial+".docx");		
 		     		break;
 		     	}
 		     	case 2:
 		     	{
-			    	// Intervalo: el menú envía la diapositiva inicial y la final
+			    	// ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN: VARIAS PAGINAS
 		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+".docx");		
 		     		break;
 		     	}
 		     	case 3:
 		     	{
+		     		//ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN: TODA LA NOVELA
 		     		// Novela completa (selector 3 del menú): índice escrito en el propio documento y una página por sección.
 		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+".docx");		
 		     		break;
@@ -100,8 +106,9 @@ public class FaseQuintaWORD
 		     	case 4:
 		     	{
 		     		//ATENCION, EXTRACCION DE LA NOVELA COMPLETA
+		     		//ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN: CRONOLOGIA
 		     		//Sólo en este caso el Word llevará, como primera página, el índice de secciones del JSON
-		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+".docx");		
+		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - CRONOLOGIA.docx");		
 		     		break;
 		     	}
 		     	default:
@@ -135,7 +142,7 @@ public class FaseQuintaWORD
 					}
 	     		
 	     		//5.2.2) El índice escrito solo entra en la novela completa. El menú la envía como selector 3.
-	     		if (selectorOpcion == 3 || selectorOpcion == 4)
+	     		if (selectorOpcion == 3)  //Selector 1 una pagina, 2 varias paginas, 3 novela completa, y 4 cronologia
 	     		{
 	     			this.asegurarEstiloHeading1(documentoWORD);
 	     			this.escribirIndiceSecciones(documentoWORD, secciones, colorGranate);
@@ -149,45 +156,54 @@ public class FaseQuintaWORD
 	     		//5.2.3) Recorre las diapositivas que el JSON guardó para la opción elegida en el switch
 	     		boolean yaHayPaginaDeCapitulo = false;
 	     		String seccionAnterior = null;
-	     		if (diapositivas != null)
-	     		{
-	     			for (InformacionDiapositivasNovela diapositiva : diapositivas)
-	     			{
-	     				if (diapositiva == null)
-	     				{
-	     					continue;
-	     				}
-	     				int numero = diapositiva.getNumeroDiapositiva();
-	     				if (numero < diapositivaInicial || numero > diapositivaFinal)
-	     				{
-	     					continue;
-	     				}
-	     				// Las dos primeras láminas son el índice vacío del PowerPoint. Una página suelta sí se imprime aunque sea la 1 o la 2.
-	     				if (selectorOpcion != 1 && numero <= 2)
-	     				{
-	     					continue;
-	     				}
-	     				String nombreSeccion = this.nombreSeccionDeDiapositiva(secciones, numero);
-	     				boolean cambiaSeccion = nombreSeccion != null
-	     						&& !nombreSeccion.isBlank()
-	     						&& !"Sin sección".equals(nombreSeccion)
-	     						&& !nombreSeccion.equals(seccionAnterior);
-	     				if (cambiaSeccion)
-	     				{
-	     					// Página propia de la sección. Solo lleva salto delante si ya se escribió otro capítulo; si no, la portada o el índice ya abrieron la hoja.
-	     					this.escribirPaginaSeccion(documentoWORD, nombreSeccion, yaHayPaginaDeCapitulo);
-	     					seccionAnterior = nombreSeccion;
-	     					yaHayPaginaDeCapitulo = true;
-	     					this.escribirDiapositivaWord(documentoWORD, diapositiva, secciones, colorGranate, false);
-	     				}
-	     				else
-	     				{
-	     					this.escribirDiapositivaWord(documentoWORD, diapositiva, secciones, colorGranate, yaHayPaginaDeCapitulo);
-	     				}
-	     				yaHayPaginaDeCapitulo = true;
-	     			}
-	     		}
-	     		
+     			if(selectorOpcion!=4) //Para la OPCION de CRONOLOGIA solo necesita el contenido
+     			{
+	     			if (diapositivas != null)  
+		     		{
+		     			for (InformacionDiapositivasNovela diapositiva : diapositivas)
+		     			{
+		     				if (diapositiva == null)
+		     				{
+		     					continue;
+		     				}
+		     				int numero = diapositiva.getNumeroDiapositiva();
+		     				if (numero < diapositivaInicial || numero > diapositivaFinal)
+		     				{
+		     					continue;
+		     				}
+		     				// Las dos primeras láminas son el índice vacío del PowerPoint. Una página suelta sí se imprime aunque sea la 1 o la 2.
+		     				if (selectorOpcion != 1 && numero <= 2)
+		     				{
+		     					continue;
+		     				}
+		     				String nombreSeccion = this.nombreSeccionDeDiapositiva(secciones, numero);
+		     				boolean cambiaSeccion = nombreSeccion != null
+		     						&& !nombreSeccion.isBlank()
+		     						&& !"Sin sección".equals(nombreSeccion)
+		     						&& !nombreSeccion.equals(seccionAnterior);
+	     					if (cambiaSeccion)
+		     				{
+		     					// Página propia de la sección. Solo lleva salto delante si ya se escribió otro capítulo; si no, la portada o el índice ya abrieron la hoja.
+		     					this.escribirPaginaSeccion(documentoWORD, nombreSeccion, yaHayPaginaDeCapitulo);
+		     					seccionAnterior = nombreSeccion;
+		     					yaHayPaginaDeCapitulo = true;
+		     					this.escribirDiapositivaWord(documentoWORD, diapositiva, secciones, colorGranate, false);
+		     				}
+		     				else
+		     				{
+		     					this.escribirDiapositivaWord(documentoWORD, diapositiva, secciones, colorGranate, yaHayPaginaDeCapitulo);
+		     				}
+		     				yaHayPaginaDeCapitulo = true;
+		     			}
+		     		}
+     			}
+     			else   //Si es CRONOLOGIA se procede con el diseño
+     			{
+     				//SE CREA LA TABLA DINÁMICA EN DONDE SE METERÁN LOS DATOS
+     				Cronologia cronologiaNovela= new Cronologia();
+     				cronologiaNovela.crearTablaCronologia(documentoWORD);
+	     			cronologiaNovela.escribirCronologia(getDocumento(),fichero, documentoWORD, colorGranate);
+     			}
 	     		//5.2.4) El marco se aplica al final: en OOXML las propiedades de sección tienen que ser lo último del cuerpo
 	     		this.aplicarMarcoGranate(documentoWORD, colorGranate);
 
@@ -203,17 +219,19 @@ public class FaseQuintaWORD
 	     		{
 	     			// Escribe todos los párrafos, el índice y el marco en el .docx
 	     			documentoWORD.write(salidaDocumento);
-	     			
-	     			
-	     			//////////////////////////////////////////////////
-	     			//LLAMADA A LA OTRA CLASE PARA NOVELA DEFINITIVA//
-	     			//////////////////////////////////////////////////
-	     			
 	     		}
 	     	}
 	     	//5.3) Aviso de que el Word de esta opción ya está escrito en disco
 	     	JOptionPane.showMessageDialog(null, "Documento Word generado correctamente:\n" + wordSalida.getAbsolutePath());
 	}
+	public DocumentoNovelaJSON getDocumento() {
+		return documento;
+	}
+
+	public void setDocumento(DocumentoNovelaJSON documento) {
+		this.documento = documento;
+	}
+
 	//METODO PARA GENERAR LA PORTADA DEL FICHERO WORD
 	private void portadaProyectoLibro(XWPFDocument documentoWORD,String titulo,String colorGranate) throws Exception 
 	{
@@ -427,9 +445,9 @@ public class FaseQuintaWORD
 	{
 		XWPFParagraph parrafoSeccion = documentoWORD.createParagraph();
 		parrafoSeccion.setPageBreak(saltoDelante);
-		parrafoSeccion.setAlignment(ParagraphAlignment.CENTER);
+		parrafoSeccion.setAlignment(ParagraphAlignment.LEFT);   //Colocacion de las secciones a la izquierda
 		parrafoSeccion.setStyle("Heading1");
-		parrafoSeccion.setSpacingBefore(1200);
+		parrafoSeccion.setSpacingBefore(0);    //Código Puntos:	setSpacingBefore(120) son 6 puntos, setSpacingBefore(240) son 12 puntos
 		if (!parrafoSeccion.getCTP().isSetPPr())
 		{
 			parrafoSeccion.getCTP().addNewPPr();
@@ -441,7 +459,7 @@ public class FaseQuintaWORD
 		tituloSeccion.setText(nombreSeccion == null ? "" : nombreSeccion);
 		tituloSeccion.setBold(true);
 		tituloSeccion.setFontFamily("Calibri");
-		tituloSeccion.setFontSize(28);
+		tituloSeccion.setFontSize(14);
 		tituloSeccion.setColor(colorGranate);
 
 		XWPFParagraph salto = documentoWORD.createParagraph();
@@ -841,11 +859,13 @@ public class FaseQuintaWORD
 	    return null;
 	}
     
-	public int getTamanioFuenteCompartido() {
+	public int getTamanioFuenteCompartido()
+	{
 		return tamanioFuenteCompartido;
 	}
 
-	public void setTamanioFuenteCompartido(int tamanioFuenteCompartido) {
+	public void setTamanioFuenteCompartido(int tamanioFuenteCompartido) 
+	{
 		this.tamanioFuenteCompartido = tamanioFuenteCompartido;
 	}
 }

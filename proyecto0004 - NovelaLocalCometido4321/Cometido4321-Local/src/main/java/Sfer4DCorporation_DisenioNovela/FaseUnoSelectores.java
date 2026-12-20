@@ -8,16 +8,17 @@ import java.awt.event.ActionListener;
 
 import javax.swing.JButton;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
+
+import Sfer4DCorporation_CronologiaNovela.Cronologia;
 
 public class FaseUnoSelectores implements ActionListener
 {
 	//0) DECLARACION DE TITULOS DE GRUPOS BOTONERAS Y SNIPPER SELECTOR DE DIAPOSITIVA
 	  //0.1) BORRADOR UNA PAGINA y BORRADOR VARIAS PAGINAS
-		private JLabel nombreSectorND,novelaCompletaDisenioND;
+		private JLabel nombreSectorND,novelaCompletaDisenioND,novelaCronologiaDisenioND;
 		private JButton aceptarND,volverND;
 		private JSpinner selectorPaginaND, selectorPagina2ND;
 
@@ -62,8 +63,7 @@ public class FaseUnoSelectores implements ActionListener
 				}
 				case 4:
 				{
-					// La cronología no tiene extracción propia: el título existe para que el menú no reviente al abrirse
-					nombreSectorND = new JLabel("SECTOR CRONOLOGÍA");
+					nombreSectorND= new JLabel("SECTOR GENERAR LA CRONOLOGÍA");
 					break;
 				}
 				default:
@@ -77,8 +77,13 @@ public class FaseUnoSelectores implements ActionListener
 		nombreSectorND.setFont(new Font("Segoe UI", Font.BOLD, 15));
 		nombreSectorND.setForeground(new Color(3, 66, 21));
 		nombreSectorND.setBounds(400, 60, 300, 20);
+			//SI EL SELECTOR ES EL 4 PARA GENERAR LA CRONOLOGIA CAMBIA COLOR
+			if(selector==4)
+			{
+				//SOLO PARA EL CASO DE LA CRONOLOGIA
+				nombreSectorND.setForeground(new Color(6, 3, 95));
+			}
 		PanelHallNovela.add(nombreSectorND);
-		
 		//4.2) COLOCA LOS NUEVOS COMPONENTES SOBRE EL MISMO MENU DE OPCIONES: SPINNER Y BOTONES
 	    	SpinnerNumberModel modelo = new SpinnerNumberModel(
 	    	        1,    // valor inicial
@@ -138,6 +143,12 @@ public class FaseUnoSelectores implements ActionListener
 	    	novelaCompletaDisenioND.setForeground(new Color(3, 66, 21));
 	    	novelaCompletaDisenioND.setBounds(405, 100, 300, 20);
 			PanelHallNovela.add(novelaCompletaDisenioND);
+			
+	    	novelaCronologiaDisenioND= new JLabel("CREAR CRONOLIGA COMPLETA");
+	    	novelaCronologiaDisenioND.setFont(new Font("Segoe UI", Font.BOLD, 15));
+	    	novelaCronologiaDisenioND.setForeground(new Color(6, 3, 95));
+	    	novelaCronologiaDisenioND.setBounds(405, 100, 300, 20);
+			PanelHallNovela.add(novelaCronologiaDisenioND);
 	    	
     	//4.3) REFRESCA EL JPANEL PARA QUE APAREZCAN LOS COMPONENTES AÑADIDOS, COMO SI SE ACTUALIZARA
 	    	PanelHallNovela.revalidate();
@@ -155,6 +166,7 @@ public class FaseUnoSelectores implements ActionListener
 				aceptarND, 
 				volverND,
 				novelaCompletaDisenioND,
+				novelaCronologiaDisenioND,
 				PanelHallNovela
 				);
 	}
@@ -191,8 +203,8 @@ public class FaseUnoSelectores implements ActionListener
 				}
 				case 4:
 				{
-					// No hay método de cronología en las fases: se avisa y no se lanza una extracción que no existe
-					JOptionPane.showMessageDialog(null, "La cronología todavía no tiene un proceso de extracción en este diseño.");
+					//DESPLIEGUE HACIA LA CARGA DE LOS METODOS DEL PAQUETE DE CRONOLOGIA
+					new Cronologia(this.getPanelHallNovela(),0,0,4);
 					break;
 				}
 				default:
@@ -209,9 +221,10 @@ public class FaseUnoSelectores implements ActionListener
 					this.nombreSectorND,              //JLABEL del selector
 					this.selectorPaginaND,            //JSPINNER para la pagina INICIAL
 					this.selectorPagina2ND,           //JSPINNER para la pagina FINAL
-					this.aceptarND,		            //JBUTTON para la aceptacion de la eleccion
-					this.volverND,			        //JBUTTON para la cancelacion de la eleccion
+					this.aceptarND,		              //JBUTTON para la aceptacion de la eleccion
+					this.volverND,			          //JBUTTON para la cancelacion de la eleccion
 					this.novelaCompletaDisenioND,     //JLABEL para la novela completa
+					this.novelaCronologiaDisenioND,   //JLABAL para la cronologia de la novela
 					this.PanelHallNovela			//JPANEL para el cuadro del menu
 					);  //Para los cuatro casos es igual la desactivacion por eso se redujo aun solo metodo invocado
 			for(Component c : this.PanelHallNovela.getComponents())
