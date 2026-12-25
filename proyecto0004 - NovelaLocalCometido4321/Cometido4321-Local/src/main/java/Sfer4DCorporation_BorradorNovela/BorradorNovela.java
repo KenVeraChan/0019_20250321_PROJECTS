@@ -14,7 +14,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,7 +37,6 @@ import org.apache.poi.openxml4j.util.ZipSecureFile;
 import org.apache.poi.sl.usermodel.Placeholder;
 import org.apache.poi.sl.usermodel.ShapeType;
 import org.apache.poi.util.IOUtils;
-import org.apache.poi.util.Units;
 import org.apache.poi.wp.usermodel.HeaderFooterType;
 import org.apache.poi.xslf.usermodel.XMLSlideShow;
 import org.apache.poi.xslf.usermodel.XSLFAutoShape;
@@ -76,7 +74,6 @@ public class BorradorNovela implements ActionListener
 		private JButton aceptar,volver;
 		private JSpinner selectorPagina, selectorPagina2;
 		private String titulo="COMETIDO 4321";
-		private String rutaImagen="";
 	    private String colorGranate = "5C0011";
 	    private String colorDorado= "6F700E";
 	    private int tamanioFuenteCompartido=0;
@@ -799,21 +796,21 @@ public class BorradorNovela implements ActionListener
 		     	case 1:
 		     	{
 		     		//ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN
-		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositiva "+diapositivaInicial+".docx");		
+		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositiva "+diapositivaInicial+" - Borrador.docx");		
 		     		detectorIndice=2;   //Al ser solo una diapositiva se extrae directamente porque el indice tiene 2 diapositivas vacias, contándose 0 y 1 previamente
 		     		break;
 		     	}
 		     	case 2:
 		     	{
 			    	//ATENCION, COMO SON VARIAS DIAPOSITIVAS, EL VALOR INICIAL ES 1 Y EL FINAL ES EL ELEGIDO
-		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+".docx");		
+		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+" - Borrador.docx");		
 		     		detectorIndice=0;  //Al ser varias diapositivas comenzando desde la primera del power point se comenzara a contar desde 0 y 1, vacias
 		     		break;
 		     	}
 		     	case 3:
 		     	{
 			        //ATENCION, COMO ES UN INTERVALO DE PAGINAS SE TENDRAN UN VALOR INICIAL Y FINAL
-		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+".docx");		
+		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+" - Borrador.docx");		
 		     		//ESTUDIO DE CASOS POSIBLES ELEGIDOS POR EL USUARIO
 			     		if(diapositivaInicial==1 && diapositivaFinal==2)
 			     		{
@@ -836,7 +833,7 @@ public class BorradorNovela implements ActionListener
 		     	{
 		     		//ATENCION, EXTRACCION DE LA NOVELA COMPLETA
 		     		//Sólo en este caso el Word llevará, como primera página, el índice de secciones del JSON
-		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+".docx");		
+		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+" - Borrador.docx");		
 		     		detectorIndice=0;  //Al ser todas las diapositivas comenzando desde la primera del power point se comenzara a contar desde 0 y 1, vacias
 		     		break;
 		     	}
@@ -941,42 +938,8 @@ public class BorradorNovela implements ActionListener
 	//METODO PARA GENERAR LA PORTADA DEL FICHERO WORD
 	private void portadaProyectoLibro(XWPFDocument documentoWORD,String titulo,String colorGranate) throws Exception 
 	{
-    //SE SOLICITA EL FICHERO QUE SE PROCESARA DE TIPO POWER POINT
-	    File fichero = selectorURL(2);   //SE SELECCIONA EL NUMERO 1 PORQUE ES RECOGER LA RUTA DEL FICHERO POWER POINT
-	    rutaImagen=fichero.getPath();
-	    String tipoFichero = Files.probeContentType(fichero.toPath());
-	    
-	    if(rutaImagen==null || !tipoFichero.startsWith("image/"))
-	    {
-	    	//NO HACE NADA SALTA EL PASO DE LA ADICION DE LA IMAGEN EN LA PORTADA
-	    }
-	    else
-	    {
-		    //PARRAFO PARA LA IMAGEN
-		    XWPFParagraph parrafoImagen = documentoWORD.createParagraph();
-		    parrafoImagen.setAlignment(ParagraphAlignment.CENTER);
-	
-		    try (FileInputStream fis = new FileInputStream(rutaImagen)) 
-		    {
-		    	if(tipoFichero.startsWith("image/png"))
-		    	{
-		        XWPFRun imagenRun = parrafoImagen.createRun();
-		        imagenRun.addPicture(
-		                fis,XWPFDocument.PICTURE_TYPE_PNG,rutaImagen,
-		                Units.toEMU(450),
-		                Units.toEMU(650));	
-		    	}
-		    	if(tipoFichero.startsWith("image/jpeg") || tipoFichero.startsWith("image/jpg"))
-		    	{
-		        XWPFRun imagenRun = parrafoImagen.createRun();
-		        imagenRun.addPicture(
-		                fis,XWPFDocument.PICTURE_TYPE_JPEG,rutaImagen,
-		                Units.toEMU(450),
-		                Units.toEMU(650));	    		
-		    	}
-		    }
-	    }
-    //TITULO NOVELA
+    //NO SERÁ NECESARIO SOLICITAR EL FICHERO IMAGEN DE PORTADA QUE SE PROCESARA DE TIPO POWER POINT
+    //AL SER BORRADOR SOLO HABRA TITULO NOVELA
 	    XWPFParagraph parrafoTitulo = documentoWORD.createParagraph();
 	    parrafoTitulo.setAlignment(ParagraphAlignment.CENTER);
 
@@ -1007,11 +970,11 @@ public class BorradorNovela implements ActionListener
 			// El encabezado se presenta centrado, como portadilla de la novela completa
 			tituloIndice.setAlignment(ParagraphAlignment.CENTER);
 			// La palabra del título de esta página
-			tituloIndice.createRun().setText("Historia de la familia Wissangel Rousher".toUpperCase());
+			tituloIndice.createRun().setText("COMETIDO 4321".toUpperCase());
 			// Destacado para que se lea como encabezado de la novela
 			tituloIndice.createRun().setBold(true);
 			// Misma familia que el resto del documento
-			tituloIndice.createRun().setFontFamily("Calibri");
+			tituloIndice.createRun().setFontFamily("Garamond");
 			// Tamaño de la letra de la frase
 			tituloIndice.createRun().setFontSize(14);
 		

@@ -7,6 +7,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
@@ -21,6 +22,7 @@ public class FaseUnoSelectores implements ActionListener
 		private JLabel nombreSectorND,novelaCompletaDisenioND,novelaCronologiaDisenioND;
 		private JButton aceptarND,volverND;
 		private JSpinner selectorPaginaND, selectorPagina2ND;
+	    private JComboBox<String> selectCronologia = new JComboBox<>();
 
     //1) DECLARACION DEL JPANEL TABLERO
     private JPanel PanelHallNovela;
@@ -144,12 +146,21 @@ public class FaseUnoSelectores implements ActionListener
 	    	novelaCompletaDisenioND.setBounds(405, 100, 300, 20);
 			PanelHallNovela.add(novelaCompletaDisenioND);
 			
-	    	novelaCronologiaDisenioND= new JLabel("CREAR CRONOLIGA COMPLETA");
+	    	novelaCronologiaDisenioND= new JLabel("CREAR CRONOLOGIA COMPLETA");
 	    	novelaCronologiaDisenioND.setFont(new Font("Segoe UI", Font.BOLD, 15));
 	    	novelaCronologiaDisenioND.setForeground(new Color(6, 3, 95));
 	    	novelaCronologiaDisenioND.setBounds(405, 100, 300, 20);
 			PanelHallNovela.add(novelaCronologiaDisenioND);
 	    	
+			//SELECTOR DE LA CRONOLOGIA
+			selectCronologia.addItem("ID + TITULOS + FECHAS");
+			selectCronologia.addItem("ID + FECHAS + ARGUMENTO");
+			selectCronologia.addItem("ID + TITULOS + FECHAS + ARGUMENTO");
+			selectCronologia.setFont(new Font("Segoe UI", Font.BOLD, 12));
+			selectCronologia.setForeground(new Color(6, 3, 95));
+			selectCronologia.setBounds(400, 145, 270, 20);
+			PanelHallNovela.add(selectCronologia);
+			
     	//4.3) REFRESCA EL JPANEL PARA QUE APAREZCAN LOS COMPONENTES AÑADIDOS, COMO SI SE ACTUALIZARA
 	    	PanelHallNovela.revalidate();
 	    	PanelHallNovela.repaint();
@@ -167,10 +178,10 @@ public class FaseUnoSelectores implements ActionListener
 				volverND,
 				novelaCompletaDisenioND,
 				novelaCronologiaDisenioND,
+				selectCronologia,
 				PanelHallNovela
 				);
 	}
-	
 	@Override
 	public void actionPerformed(ActionEvent e) 
 	{
@@ -184,27 +195,27 @@ public class FaseUnoSelectores implements ActionListener
 				{
 					//ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN
 					  //ATENCION, COMO ES UNA SOLA PAGINA, TANTO EL VALOR INICIAL COMO EL FINAL COINCIDEN
-					this.datosInformacion.informacionExtraida(this.getPanelHallNovela(),(Integer) selectorPaginaND.getValue(), (Integer) selectorPaginaND.getValue(),1);
+					this.datosInformacion.informacionExtraida(this.getPanelHallNovela(),(Integer) selectorPaginaND.getValue(), (Integer) selectorPaginaND.getValue(),1,null);
 					break;
 				}
 				case 2:
 				{
 				    //ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE SON DISTINTAS
 				       //ATENCION, COMO ES UN INTERVALO DE PAGINAS SE TENDRAN UN VALOR INICIAL Y FINAL
-					this.datosInformacion.informacionExtraida(this.getPanelHallNovela(),(Integer) selectorPaginaND.getValue(),(Integer) selectorPagina2ND.getValue(),2);
+					this.datosInformacion.informacionExtraida(this.getPanelHallNovela(),(Integer) selectorPaginaND.getValue(),(Integer) selectorPagina2ND.getValue(),2,null);
 					break;
 				}
 				case 3:
 				{
 					//ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN
 				       //ATENCION, COMO ES UN INTERVALO DE PAGINAS SE TENDRAN UN VALOR INICIAL Y FINAL
-					this.datosInformacion.informacionExtraida(this.getPanelHallNovela(),0,0,3);   //SI ES NULO AMBOS VALORES HACE QUE GENERE TODA LA NOVELA COMPLETA
+					this.datosInformacion.informacionExtraida(this.getPanelHallNovela(),0,0,3,null);   //SI ES NULO AMBOS VALORES HACE QUE GENERE TODA LA NOVELA COMPLETA
 					break;
 				}
 				case 4:
 				{
 					//DESPLIEGUE HACIA LA CARGA DE LOS METODOS DEL PAQUETE DE CRONOLOGIA
-					new Cronologia(this.getPanelHallNovela(),0,0,4);
+					new Cronologia(this.getPanelHallNovela(),0,0,4,selectCronologia);
 					break;
 				}
 				default:
@@ -224,7 +235,8 @@ public class FaseUnoSelectores implements ActionListener
 					this.aceptarND,		              //JBUTTON para la aceptacion de la eleccion
 					this.volverND,			          //JBUTTON para la cancelacion de la eleccion
 					this.novelaCompletaDisenioND,     //JLABEL para la novela completa
-					this.novelaCronologiaDisenioND,   //JLABAL para la cronologia de la novela
+					this.novelaCronologiaDisenioND,   //JLABEL para la cronologia de la novela
+					this.selectCronologia,			  //JCOMBOBOX para el selector de la CRONOLOGIA	
 					this.PanelHallNovela			//JPANEL para el cuadro del menu
 					);  //Para los cuatro casos es igual la desactivacion por eso se redujo aun solo metodo invocado
 			for(Component c : this.PanelHallNovela.getComponents())
@@ -261,5 +273,11 @@ public class FaseUnoSelectores implements ActionListener
 	public void asignarLecturaRAM(FaseCuatroLecturaRAM lecturaRAM)
 	{
 		this.datosInformacion.setCargaDatos(lecturaRAM);
+	}
+	public JComboBox<String> getSelectCronologia() {
+		return selectCronologia;
+	}
+	public void setSelectCronologia(JComboBox<String> selectCronologia) {
+		this.selectCronologia = selectCronologia;
 	}
 }

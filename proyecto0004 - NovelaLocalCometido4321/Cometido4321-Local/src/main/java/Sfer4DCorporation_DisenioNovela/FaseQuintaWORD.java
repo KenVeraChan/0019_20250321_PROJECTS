@@ -6,12 +6,16 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.nio.file.Files;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 
 import org.apache.poi.util.Units;
 import org.apache.poi.wp.usermodel.HeaderFooterType;
@@ -61,7 +65,8 @@ public class FaseQuintaWORD
 	}
 
 	//BLOQUE B: FICHERO WORD
-	public void crearFicheroWord(File fichero, int selectorOpcion, int diapositivaInicial, int diapositivaFinal) throws IOException
+	
+	public void crearFicheroWord(JPanel PanelHallNovela, File fichero, int selectorOpcion, int diapositivaInicial, int diapositivaFinal, Cronologia cronologia) throws IOException
 	{
 	  //0) ALMACENAJE DEL FICHERO DOCUMENTO JSON
 		setDocumento(documento);
@@ -87,28 +92,34 @@ public class FaseQuintaWORD
 		     	case 1:
 		     	{
 		     		//ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN: UNA SOLA PAGINA
-		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositiva "+diapositivaInicial+".docx");		
+		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositiva "+diapositivaInicial+" - Novela Definitiva.docx");		
 		     		break;
 		     	}
 		     	case 2:
 		     	{
 			    	// ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN: VARIAS PAGINAS
-		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+".docx");		
+		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+" - Novela Definitiva.docx");		
 		     		break;
 		     	}
 		     	case 3:
 		     	{
 		     		//ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN: TODA LA NOVELA
 		     		// Novela completa (selector 3 del menú): índice escrito en el propio documento y una página por sección.
-		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+".docx");		
+		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - Diapositivas "+diapositivaInicial+"-"+diapositivaFinal+" - Novela Definitiva.docx");		
 		     		break;
 		     	}
 		     	case 4:
 		     	{
+		     		//CARGA DE FECHA PARA INCLUIR EN EL DOCUMENTO
+		     		LocalDate fecha = LocalDate.now();   //DATO DE LA FECHA
+		     		LocalTime hora = LocalTime.now();    //DATO DE LA HORA
+					DateTimeFormatter formato = DateTimeFormatter.ofPattern("EEEE", new Locale("es", "ES"));
+		            String diaSemana = fecha.format(formato);     //DATO DEL DIA DE LA SEMANA
+
 		     		//ATENCION, EXTRACCION DE LA NOVELA COMPLETA
 		     		//ACTUALIZACION DE DATOS DE DIAPOSITIVA INICIAL Y FINAL QUE COINCIDEN: CRONOLOGIA
 		     		//Sólo en este caso el Word llevará, como primera página, el índice de secciones del JSON
-		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - CRONOLOGIA.docx");		
+		     		wordSalida = new File(jsonSalida.getParent(), "Novela COMETIDO4321 - CRONOLOGIA "+diaSemana+" - "+fecha+" - "+hora.getHour()+" horas.docx");		
 		     		break;
 		     	}
 		     	default:
@@ -135,7 +146,10 @@ public class FaseQuintaWORD
 	     		
 	     		//5.2.1) Adiciona la portada del documento con su imagen y un titulo grande para el libro
 		     		try {
-						this.portadaProyectoLibro(documentoWORD,titulo,colorGranate);
+		     			if(selectorOpcion!=4)   //PARA LA OPCION 4 ES LA CREACION DE LA CRONOLOGIA QUE NO NECESITA IMAGEN PORTADA
+		     			{
+							this.portadaProyectoLibro(documentoWORD,titulo,colorGranate);
+		     			}
 					} catch (Exception e) {
 						// TODO Auto-generated catch block
 						e.printStackTrace();
@@ -197,12 +211,17 @@ public class FaseQuintaWORD
 		     			}
 		     		}
      			}
-     			else   //Si es CRONOLOGIA se procede con el diseño
+     			else if (selectorOpcion == 4)
      			{
-     				//SE CREA LA TABLA DINÁMICA EN DONDE SE METERÁN LOS DATOS
-     				Cronologia cronologiaNovela= new Cronologia();
-     				cronologiaNovela.crearTablaCronologia(documentoWORD);
-	     			cronologiaNovela.escribirCronologia(getDocumento(),fichero, documentoWORD, colorGranate);
+     			    // CRONOLOGIA: UTILIZAR EL SELECTOR ORIGINAL
+     			    if (cronologia != null)
+     			    {
+     			        cronologia.escribirCronologia(documento,fichero,documentoWORD,colorGranate);
+     			    }
+     			    else
+     			    {
+     			        throw new IOException("No se ha recibido el selector de cronología.");
+     			    }
      			}
 	     		//5.2.4) El marco se aplica al final: en OOXML las propiedades de sección tienen que ser lo último del cuerpo
 	     		this.aplicarMarcoGranate(documentoWORD, colorGranate);
@@ -231,7 +250,6 @@ public class FaseQuintaWORD
 	public void setDocumento(DocumentoNovelaJSON documento) {
 		this.documento = documento;
 	}
-
 	//METODO PARA GENERAR LA PORTADA DEL FICHERO WORD
 	private void portadaProyectoLibro(XWPFDocument documentoWORD,String titulo,String colorGranate) throws Exception 
 	{
@@ -311,9 +329,9 @@ public class FaseQuintaWORD
 			XWPFParagraph tituloIndice = cabecera.createParagraph();
 			tituloIndice.setAlignment(ParagraphAlignment.CENTER);
 			XWPFRun textoCabecera = tituloIndice.createRun();
-			textoCabecera.setText("Historia de la familia Wissangel Rousher".toUpperCase());
+			textoCabecera.setText("COMETIDO 4321".toUpperCase());
 			textoCabecera.setBold(true);
-			textoCabecera.setFontFamily("Calibri");
+			textoCabecera.setFontFamily("Garamond");
 			textoCabecera.setFontSize(14);
 			textoCabecera.setColor(colorGranate);
 		
@@ -439,7 +457,6 @@ public class FaseQuintaWORD
 		XWPFParagraph salto = documentoWORD.createParagraph();
 		salto.createRun().addBreak(BreakType.PAGE);
 	}
-
 	// Página de sección pedida en el diseño: hoja casi en blanco, título en Heading1. El índice no depende de este estilo.
 	private void escribirPaginaSeccion(XWPFDocument documentoWORD, String nombreSeccion, boolean saltoDelante)
 	{
@@ -465,7 +482,6 @@ public class FaseQuintaWORD
 		XWPFParagraph salto = documentoWORD.createParagraph();
 		salto.createRun().addBreak(BreakType.PAGE);
 	}
-
 	// Registra Heading1 en el documento. Sin este estilo, setStyle("Heading1") apunta a un estilo que Word no tiene.
 	private void asegurarEstiloHeading1(XWPFDocument documentoWORD)
 	{
@@ -681,7 +697,6 @@ public class FaseQuintaWORD
 		// La posición queda más allá de todas las secciones registradas
 		return "Sin sección";
 	}
-
 	// Se queda con la fecha de textoPie y tira el resto a partir de los dos guiones "--", sin escribirlos.
 	private String extraerFechaCapitulo(String textoPie)
 	{

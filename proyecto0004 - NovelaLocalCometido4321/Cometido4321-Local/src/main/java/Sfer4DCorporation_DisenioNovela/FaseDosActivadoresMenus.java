@@ -3,6 +3,7 @@ package Sfer4DCorporation_DisenioNovela;
 import java.awt.Component;
 
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
@@ -23,6 +24,7 @@ public class FaseDosActivadoresMenus {
 			JButton volver,
 			JLabel novelaCompletaDisenio,
 			JLabel novelaCronologiaDisenio,
+			JComboBox<String> selectCronologia,
 			JPanel PanelHallNovela
 			)
 	{
@@ -51,6 +53,9 @@ public class FaseDosActivadoresMenus {
 		        }
 		    }
 		}
+		
+		//5) DECLARACION DEL JCOMBOBOX QUE SE DESACTIVARAN
+		selectCronologia.setVisible(false);
 	}
 	public void activarInterfazDisenioNovela(
 		int selector,
@@ -61,6 +66,7 @@ public class FaseDosActivadoresMenus {
 		JButton volver,
 		JLabel novelaCompletaDisenio,
 		JLabel novelaCronologiaDisenio,
+		JComboBox<String> selectCronologia,
 		JPanel PanelHallNovela
 		)
 	{
@@ -85,6 +91,7 @@ public class FaseDosActivadoresMenus {
 				selectorPagina.setVisible(true);
 				novelaCompletaDisenio.setVisible(false);
 				novelaCronologiaDisenio.setVisible(false);
+				selectCronologia.setVisible(false);
 				break;
 			}
 			case 2:
@@ -99,6 +106,7 @@ public class FaseDosActivadoresMenus {
 			    selectorPagina2.setVisible(true);
 				novelaCompletaDisenio.setVisible(false);
 				novelaCronologiaDisenio.setVisible(false);
+				selectCronologia.setVisible(false);
 				break;
 			}
 			case 3:
@@ -108,6 +116,7 @@ public class FaseDosActivadoresMenus {
 			    selectorPagina2.setVisible(false);
 				novelaCompletaDisenio.setVisible(true);
 				novelaCronologiaDisenio.setVisible(false);
+				selectCronologia.setVisible(false);
 				break;
 			}
 			case 4:
@@ -117,6 +126,10 @@ public class FaseDosActivadoresMenus {
 			    selectorPagina2.setVisible(false);
 				novelaCompletaDisenio.setVisible(false);
 				novelaCronologiaDisenio.setVisible(true);
+				selectCronologia.setVisible(true);
+
+		    	aceptar.setBounds(410, 190, 100, 20);
+		    	volver.setBounds(530, 190, 100, 20);
 				break;
 			}
 			default:

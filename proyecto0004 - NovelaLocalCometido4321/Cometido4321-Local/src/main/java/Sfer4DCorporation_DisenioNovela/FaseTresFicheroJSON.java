@@ -32,6 +32,8 @@ import org.apache.poi.xslf.usermodel.XSLFSlide;
 import org.apache.poi.xslf.usermodel.XSLFTextShape;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import Sfer4DCorporation_CronologiaNovela.Cronologia;
+
 
 public class FaseTresFicheroJSON 
 {
@@ -60,7 +62,7 @@ public class FaseTresFicheroJSON
 		
 	}
 	//BLOQUE A: FICHERO JSON
-	public void informacionExtraida(JPanel PanelHallNovela, int numInicial,int numFinal,int selectorOpcion) 
+	public void informacionExtraida(JPanel PanelHallNovela, int numInicial,int numFinal,int selectorOpcion, Cronologia cronologia) 
 	{
 		//0) ALMACENAJE DE LAS VARIABLES DE LA DIAPOSITIVA INICIAL, FINAL Y FICHERO CREADO
 		setDiapositivaInicial(numInicial);
@@ -70,7 +72,7 @@ public class FaseTresFicheroJSON
 		boolean jsonGenerado=false;
 
 		//1) Lecturas de RAM antes, durante y después. No se pinta la memoria máxima de la JVM.
-		this.cargaDatos.mostrarRAM(PanelHallNovela,"ANTES DE PROCESAR PPT",1);
+		this.cargaDatos.mostrarRAM(PanelHallNovela,"ANTES DE PROCESAR PPT",1, selectorOpcion);  //SI LO ELEGIDO ES CRONOLOGIA LOS MENSAJES DEBEN APARECER MÁS ABAJO EN VERTICAL
 
         //2) SE SOLICITA EL FICHERO QUE SE PROCESARA DE TIPO POWER POINT
 	    File fichero = selectorURL(1);   //SE SELECCIONA EL NUMERO 1 PORQUE ES RECOGER LA RUTA DEL FICHERO POWER POINT
@@ -205,7 +207,7 @@ public class FaseTresFicheroJSON
 	    }
 	    
 	    //6) MOSTRAR LA MEMORIA ANTES DE SER LIMPIADA TRAS EL PROCESO DE MOVER INFORMACION DEL POWER POINT AL FICHERO JSON
-	     this.cargaDatos.mostrarRAM(PanelHallNovela,"ANTES DE LIMPIAR MEMORIA",2);
+	     this.cargaDatos.mostrarRAM(PanelHallNovela,"ANTES DE LIMPIAR MEMORIA",2, selectorOpcion);  //SI LO ELEGIDO ES CRONOLOGIA LOS MENSAJES DEBEN APARECER MÁS ABAJO EN VERTICAL
 	     if (diapositivas != null)
 	     {
 	    	 // Si el PowerPoint falló antes de crear la lista, clear() sobre null cortaba el método y el Word no llegaba a ejecutarse
@@ -224,16 +226,22 @@ public class FaseTresFicheroJSON
 	     this.cargaDatos.setDiapositivaInicial(numInicial);    //SE ENVIA LA DIAPOSITIVA FINAL
 	      
 	    //7) SE MOSTRARA LA MEMORIA UTILIZADA TRAS LA LIMPIEZA QUE DEBERA QUEDAR SIMILAR AL INICIO O IGUAL
-	     this.cargaDatos.mostrarRAM(PanelHallNovela,"DESPUES DE LIMPIAR MEMORIA",3);
+	     this.cargaDatos.mostrarRAM(PanelHallNovela,"DESPUES DE LIMPIAR MEMORIA",3, selectorOpcion);  //SI LO ELEGIDO ES CRONOLOGIA LOS MENSAJES DEBEN APARECER MÁS ABAJO EN VERTICAL
 	    
 	    //8) y 9) El Word solo se abre si esta pasada dejó un JSON. Un selector fuera de rango o un PowerPoint fallido no deben volver a leer el fichero.
 	     if (jsonGenerado)
 	     {
 	    	 this.secciones=getSeccionesPowerPoint(jsonSalida,fichero);
 		     try {
-		    	 this.ficheroNovelaWORD=new FaseQuintaWORD(documento);
-		    	 this.ficheroNovelaWORD.crearFicheroWord(fichero,selectorOpcion,this.getDiapositivaInicial(),this.getDiapositivaFinal());
-
+		    	 this.ficheroNovelaWORD = new FaseQuintaWORD(documento);
+		    	 this.ficheroNovelaWORD.crearFicheroWord(
+		    	     PanelHallNovela,
+		    	     fichero,
+		    	     selectorOpcion,
+		    	     this.getDiapositivaInicial(),
+		    	     this.getDiapositivaFinal(),
+		    	     cronologia
+		    	 );	    	 				//Se envia el PanelNovela para poder emplearlo en el Menu de la CRONOLOGIA
 				} catch (IOException e) {
 					e.printStackTrace();
 					System.out.println("ERROR CARGA FICHERO JSON");
